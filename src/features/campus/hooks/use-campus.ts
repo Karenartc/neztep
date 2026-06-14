@@ -9,22 +9,48 @@ interface ApiPoint {
   description?: string;
   category?: string;
   building?: string;
-  floor?: number;
+  floor?: number | string;
   latitude?: number;
   longitude?: number;
   schedule?: string;
   [key: string]: unknown;
 }
 
+const CATEGORY_MAP: Record<string, PointOfInterest["category"]> = {
+  academic: "academic",
+  "académico": "academic",
+  academico: "academic",
+  administrative: "administrative",
+  administrativo: "administrative",
+  services: "services",
+  servicios: "services",
+  health: "health",
+  bienestar: "health",
+  salud: "health",
+  recreation: "recreation",
+  "recreación": "recreation",
+  recreacion: "recreation",
+};
+
+const DETAIL_CATEGORY_LABELS: Record<string, string> = {
+  academic: "Académico",
+  administrative: "Administrativo",
+  services: "Servicios",
+  recreation: "Recreación",
+  health: "Salud",
+};
+
 function toPointOfInterest(p: ApiPoint, institutionId: string): PointOfInterest {
+  const rawCategory = ((p.category as string) ?? "").toLowerCase();
+  const rawFloor = p.floor;
   return {
     pointId: p.id,
     institutionId,
     name: (p.name as string) ?? "Punto",
     description: (p.description as string) ?? "",
-    category: (p.category as PointOfInterest["category"]) ?? "services",
-    building: (p.building as string) ?? "–",
-    floor: (p.floor as number) ?? 1,
+    category: CATEGORY_MAP[rawCategory] ?? "services",
+    building: (p.building as string) ?? "?",
+    floor: typeof rawFloor === "number" ? rawFloor : parseInt(String(rawFloor ?? "1"), 10) || 1,
     latitude: (p.latitude as number) ?? 0,
     longitude: (p.longitude as number) ?? 0,
     isActive: true,
@@ -36,7 +62,7 @@ function toDetail(p: PointOfInterest, apiPoint: ApiPoint): BuildingDetail {
     pointId: p.pointId,
     letter: (p.building?.[0] ?? p.name[0]).toUpperCase(),
     name: p.name,
-    category: p.category,
+    category: DETAIL_CATEGORY_LABELS[p.category] ?? p.category,
     description: p.description,
     scheduleLabel: "Horario",
     scheduleHours: (apiPoint.schedule as string) ?? "Consultar en sitio",

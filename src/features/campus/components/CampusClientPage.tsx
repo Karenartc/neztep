@@ -7,12 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  FILTER_CHIPS,
-  POINT_FILTER_CATEGORIES,
-} from "../data/campus-mock";
+import { FILTER_CHIPS } from "../data/campus-mock";
 import { useCampus } from "../hooks/use-campus";
-import type { ActiveFilter } from "../types";
+import type { ActiveFilter, PointCategory } from "../types";
 import { BuildingDetail } from "./BuildingDetail";
 import { BuildingsList } from "./BuildingsList";
 import { CampusMapPlaceholder } from "./CampusMapPlaceholder";
@@ -23,6 +20,14 @@ const FILTER_OPTIONS = [
   ALL_FILTER,
   ...FILTER_CHIPS.map((c) => ({ id: c.id, label: c.label, value: c.category as ActiveFilter })),
 ];
+
+const CATEGORY_FILTER_MAP: Record<string, PointCategory[]> = {
+  academic: ["classrooms"],
+  administrative: ["services"],
+  services: ["services", "food"],
+  health: ["health"],
+  recreation: ["food"],
+};
 
 export function CampusClientPage() {
   const { points, selectedPointId, selectPoint, selectedDetail, isLoading } = useCampus();
@@ -42,9 +47,7 @@ export function CampusClientPage() {
     activeFilter === "all"
       ? afterSearch
       : afterSearch.filter(
-          (p) =>
-            POINT_FILTER_CATEGORIES[p.pointId]?.includes(activeFilter) ||
-            p.category === activeFilter,
+          (p) => CATEGORY_FILTER_MAP[p.category]?.includes(activeFilter) ?? false,
         );
 
   const visiblePointIds = new Set(visiblePoints.map((p) => p.pointId));

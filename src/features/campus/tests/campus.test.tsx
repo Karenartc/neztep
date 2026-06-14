@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { CampusClientPage } from "../components/CampusClientPage";
 import { BuildingDetail } from "../components/BuildingDetail";
 import { BuildingsList } from "../components/BuildingsList";
@@ -20,9 +20,60 @@ vi.mock("next/link", () => ({
   }) => <a href={href}>{children}</a>,
 }));
 
+// ─── Fetch mock helpers ───────────────────────────────────────────────────────
+
+const MOCK_API_POINTS = [
+  {
+    id: "poi-001",
+    name: "Edificio Central",
+    description: "Secretaría y servicios académicos.",
+    category: "academic",
+    building: "A",
+    floor: 1,
+    latitude: -33.4569,
+    longitude: -70.6483,
+    isActive: true,
+  },
+  {
+    id: "poi-002",
+    name: "Biblioteca",
+    description: "Salas de estudio y recursos digitales.",
+    category: "academic",
+    building: "B",
+    floor: 1,
+    latitude: -33.4571,
+    longitude: -70.6490,
+    isActive: true,
+  },
+  {
+    id: "poi-003",
+    name: "Bienestar",
+    description: "Apoyo psicológico y orientación estudiantil.",
+    category: "health",
+    building: "E",
+    floor: 1,
+    latitude: -33.4573,
+    longitude: -70.6481,
+    isActive: true,
+  },
+];
+
+function mockCampusFetch() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ points: MOCK_API_POINTS }),
+    }),
+  );
+}
+
 // ─── CampusClientPage ────────────────────────────────────────────────────────
 
 describe("CampusClientPage", () => {
+  beforeEach(() => mockCampusFetch());
+  afterEach(() => vi.unstubAllGlobals());
+
   it("renderiza el título Campus", () => {
     render(<CampusClientPage />);
     expect(screen.getByRole("heading", { name: /campus/i })).toBeInTheDocument();
@@ -50,24 +101,25 @@ describe("CampusClientPage", () => {
     expect(screen.getByRole("button", { name: /^salud$/i })).toBeInTheDocument();
   });
 
-  it("renderiza lista de edificios en la columna izquierda", () => {
+  it("renderiza lista de edificios en la columna izquierda", async () => {
     render(<CampusClientPage />);
     expect(
-      screen.getByRole("region", { name: /edificios y espacios/i }),
+      await screen.findByRole("region", { name: /edificios y espacios/i }),
     ).toBeInTheDocument();
   });
 
-  it("renderiza el mapa referencial en la columna central", () => {
+  it("renderiza el mapa referencial en la columna central", async () => {
     render(<CampusClientPage />);
     expect(
-      screen.getByRole("region", { name: /mapa referencial del campus/i }),
+      await screen.findByRole("region", { name: /mapa referencial del campus/i }),
     ).toBeInTheDocument();
   });
 
-  it("renderiza el detalle del edificio seleccionado por defecto", () => {
+  it("renderiza el detalle del edificio seleccionado por defecto", async () => {
     render(<CampusClientPage />);
-    // "Edificio Central" appears in both the list and the detail panel
-    expect(screen.getAllByText("Edificio Central").length).toBeGreaterThanOrEqual(2);
+    // "Edificio Central" appears in both the list and the detail panel once loaded
+    const matches = await screen.findAllByText("Edificio Central");
+    expect(matches.length).toBeGreaterThanOrEqual(2);
   });
 
   // ── Exclusiones MVP ──────────────────────────────────────────────────────
