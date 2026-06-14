@@ -1,319 +1,204 @@
 # Neztep
 
-Neztep es una plataforma SaaS de onboarding institucional para educacion superior. El repositorio actual implementa la base frontend del producto con App Router, paginas publicas, shells para estudiante y admin, formularios de autenticacion validados en cliente, un design system reutilizable y una capa BFF preparada en `src/app/api` para futuras integraciones con Firebase.
+> Plataforma SaaS de onboarding universitario para instituciones de educación superior.
 
-## Objetivo del MVP
+## Descripción
 
-El MVP busca centralizar el ingreso de estudiantes de primer año mediante:
+Neztep es una plataforma B2B diseñada para que las instituciones de educación superior acompañen a sus estudiantes de primer año desde el día uno. Centraliza el proceso de integración con onboarding guiado por pasos, acceso a recursos institucionales, un chatbot FAQ, orientación dentro del campus y un panel administrativo para los equipos de gestión. Resuelve la desorientación que experimenta el estudiante nuevo cuando la información institucional está fragmentada en múltiples canales informales.
 
-- onboarding guiado;
-- acceso a recursos institucionales;
-- soporte conversacional y escalamiento;
-- orientacion basica dentro del campus;
-- paneles separados para estudiante y administracion.
+## Stack tecnológico
 
-La implementacion actual prepara esas superficies, pero todavia no conecta autenticacion, sesion ni persistencia real.
+| Tecnología | Uso | Versión |
+|---|---|---|
+| Next.js | Framework full-stack, App Router | 15.5 |
+| React | UI | 19 |
+| TypeScript | Tipado estático estricto | 5.7 |
+| Firebase Auth | Autenticación de usuarios (cliente) | SDK 12 |
+| Firestore | Base de datos documental multitenancy | SDK 12 |
+| Firebase Admin SDK | Verificación de sesión y escritura server-side | 14 |
+| Tailwind CSS | Estilos | 4 |
+| shadcn/ui + Radix UI | Componentes accesibles primitivos | — |
+| Vitest | Tests unitarios y de componentes | 2 |
+| Playwright | Tests E2E | 1.44 |
 
-## Estado actual de implementacion
+## Arquitectura
 
-Implementado hoy:
+Monolito modular SaaS con arquitectura multitenancy por subcolecciones de Firestore. Todo el backend corre en API Routes de Next.js con Firebase Admin SDK; no hay servidor separado.
 
-- landing publica en `/`;
-- paginas `/login` y `/register`;
-- route groups `(public)`, `(app)` y `(admin)`;
-- layouts separados para experiencia publica, estudiante y administracion;
-- paginas shell para `/dashboard`, `/onboarding`, `/resources`, `/campus`, `/chatbot`, `/profile`, `/admin`, `/admin/content` y `/admin/analytics`;
-- design system en `/design-system`;
-- componentes UI reutilizables con Tailwind v4, Radix UI y Lucide;
-- validaciones de auth en cliente;
-- mocks institucionales para registro;
-- features organizadas por dominio en `src/features/*`;
-- endpoints BFF stub en `src/app/api/*`;
-- tests unitarios con Vitest + Testing Library;
-- smoke tests E2E con Playwright para landing, login y registro.
+**Capas:**
+- **Presentación** — `src/app/` (page.tsx server components) + `src/features/*/components/` (client components con `"use client"`)
+- **Aplicación** — `src/features/*/hooks/` (estado de UI y orquestación) + `src/features/*/services/` (contratos con la BFF)
+- **Dominio** — `src/features/*/types/` (tipos de negocio) + `src/lib/validation/` (validación de entradas)
+- **Persistencia** — `src/app/api/` (BFF, API Routes) → Firestore vía Firebase Admin SDK
 
-No implementado aun:
+La cookie `__session` es HttpOnly, SameSite=lax y se genera con `auth.createSessionCookie()`. Cada API Route protegida la verifica con `auth.verifySessionCookie(cookie, true)` antes de ejecutar cualquier consulta a Firestore.
 
-- Firebase Authentication;
-- Firebase Admin SDK;
-- Cloud Firestore;
-- sesiones reales;
-- guards de autenticacion y roles;
-- logica real en `src/app/api`;
-- integracion de chatbot con proveedor AI;
-- persistencia multitenant;
-- soporte, FAQ CRUD y mapas CRUD completos.
+## Modelo de datos
 
-## Stack tecnologico real
+Todo el dato institucional cuelga de un único documento raíz por institución. No existen colecciones raíz para datos de estudiantes o contenido.
 
-### Aplicacion
+```
+institutions/{institutionId}/
+  users/{uid}                    — perfil del estudiante (fullName, career, campus, role)
+  onboardingSteps/{stepId}       — pasos del proceso de integración
+  userProgress/{progressId}      — avance del estudiante por paso
+  institutionalContent/{id}      — recursos (documentos, enlaces, guías)
+  faqChatbot/{faqId}             — base de conocimiento del chatbot
+  pointsOfInterest/{pointId}     — puntos del campus (edificios, servicios)
+  events/{eventId}               — eventos institucionales
+  supportRequests/{requestId}    — solicitudes de soporte escaladas
+  auditLogs/{logId}              — trazabilidad de acciones administrativas
+```
 
-- Next.js 15.5 App Router
-- React 19
-- TypeScript estricto
-- Tailwind CSS v4
-- shadcn/ui sobre Radix UI
-- Lucide React
+## Roles
 
-### Calidad y testing
+| Rol | Acceso |
+|---|---|
+| `student` | `/dashboard`, `/onboarding`, `/resources`, `/campus`, `/chatbot`, `/profile` |
+| `admin` | `/admin` — estadísticas, usuarios, contenido de la institución |
+| `superadmin` | Gestión multiinstitucional (proyección futura) |
 
-- ESLint 9
-- Vitest 2
-- Testing Library
-- Playwright
+Los roles se almacenan como custom claims de Firebase Auth y se leen server-side desde el token. Nunca se leen desde el body de la petición.
 
-### Tooling
+## Módulos del MVP
 
+| Módulo | Descripción |
+|---|---|
+| Autenticación y sesión segura | Login/registro con Firebase Auth, session cookie HttpOnly, signOut con revocación de token, timeout de inactividad 30 min |
+| Onboarding guiado por pasos | Flujo de integración con pasos definidos por la institución y seguimiento de progreso real en Firestore |
+| Dashboard estudiantil | Vista centralizada con progreso, tareas pendientes, eventos próximos, puntos de campus y accesos directos |
+| Centro de recursos institucionales | Listado de documentos, guías y enlaces institucionales filtrados por tenant |
+| Chatbot FAQ | Respuestas automáticas por coincidencia de palabras clave sobre la base de conocimiento institucional |
+| Mapa de campus | Visualización de puntos de interés categorizados por tipo (académico, servicios, bienestar, etc.) |
+| Perfil de usuario | Información del estudiante, progreso y actividad reciente |
+| Panel administrativo básico | KPIs en tiempo real (usuarios, progreso, FAQs), tabla de usuarios recientes |
+
+## Instalación y configuración local
+
+### Requisitos
+
+- Node.js 18 o superior
 - pnpm
-- alias `@/*` hacia `src/*`
-- `components.json` de shadcn con `style: "new-york"` y variables CSS
+- Proyecto Firebase con Firestore y Authentication habilitados
 
-## Arquitectura actual
+### Variables de entorno
 
-El flujo previsto por la base actual es:
+Crear `.env.local` en la raíz del proyecto:
 
-`Frontend -> Features -> Services -> BFF (src/app/api) -> Firebase Admin SDK (futuro) -> Firestore (futuro)`
+```env
+# Firebase Cliente
+# Obtener en: Firebase Console → Configuración del proyecto → Tus apps → App web → Config
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
 
-### Que esta implementado hoy
-
-- Las paginas App Router renderizan shells y componentes de UI.
-- Cada feature expone `types`, `services` y en varios casos `hooks`.
-- Los `services` documentan el contrato con la BFF y hoy retornan placeholders o lanzan `Not implemented`.
-- `src/app/api` contiene endpoints stub (`501`) con comentarios que describen la futura integracion.
-
-### Que aun no existe
-
-- Ninguna feature habla con Firebase directamente.
-- No existe `src/lib/firebase`.
-- No hay middleware de auth, session cookies ni proteccion efectiva de rutas.
-
-## App Router y Route Groups
-
-### Route groups
-
-- `(public)`: landing, login y register.
-- `(app)`: superficie del estudiante.
-- `(admin)`: superficie administrativa.
-
-Los nombres entre parentesis organizan layouts y codigo, pero no forman parte de la URL final.
-
-### Layouts implementados
-
-- `src/app/layout.tsx`: shell raiz con fuentes Geist y `globals.css`.
-- `src/app/(public)/layout.tsx`: layout passthrough para paginas publicas.
-- `src/app/(app)/layout.tsx`: shell de estudiante con `AppNav`.
-- `src/app/(admin)/layout.tsx`: shell administrativo con `AdminNav`.
-
-### Rutas existentes hoy
-
-```txt
-/
-/login
-/register
-/design-system
-/dashboard
-/onboarding
-/resources
-/campus
-/chatbot
-/profile
-/admin
-/admin/content
-/admin/analytics
+# Firebase Admin SDK
+# Obtener en: Firebase Console → Configuración del proyecto → Cuentas de servicio → Generar clave privada
+FIREBASE_PROJECT_ID=
+FIREBASE_CLIENT_EMAIL=
+FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
 
-### BFF actual bajo App Router
+> **Nota:** `FIREBASE_PRIVATE_KEY` debe incluir los saltos de línea como `\n` literales dentro de comillas dobles.
 
-```txt
-/api/auth
-/api/onboarding
-/api/resources
-/api/campus
-/api/chatbot
-/api/admin
+### Pasos
+
+```bash
+# 1. Clonar el repositorio
+git clone <url> && cd neztep
+
+# 2. Instalar dependencias
+pnpm install
+
+# 3. Crear .env.local con las variables anteriores
+
+# 4. Poblar Firestore con datos de prueba
+pnpm seed
+
+# 5. Iniciar servidor de desarrollo
+pnpm dev
 ```
 
-Todos esos endpoints son stubs arquitectonicos y responden `501 Not Implemented`.
+### Seed de base de datos
 
-## Arquitectura feature-based
+`pnpm seed` crea la siguiente estructura bajo la institución de prueba `inst-demo-001`:
 
-Cada dominio vive en `src/features/<feature>` con esta estructura actual:
+| Recurso | Cantidad |
+|---|---|
+| Institución | 1 (Universidad Demo) |
+| Sedes (campuses) | 2 |
+| Carreras | 4 |
+| Onboarding steps | 5 |
+| Contenidos institucionales | 5 |
+| FAQs del chatbot | 8 |
+| Puntos de interés del campus | 5 |
+| Eventos próximos | 3 |
 
-```txt
-src/features/<feature>/
-  hooks/
-  services/
-  types/
-  index.ts
-```
+### Crear usuario admin manualmente
 
-Features presentes hoy:
-
-- `auth`
-- `onboarding`
-- `resources`
-- `campus`
-- `chatbot`
-- `admin`
-
-Reglas observadas en el codigo actual:
-
-- `index.ts` exporta solo tipos seguros para server y client.
-- Los hooks son client-only.
-- Los services encapsulan la futura llamada a BFF.
-- La UI no debe hablar con `src/app/api` directamente; debe hacerlo via `services`.
-
-## Futura arquitectura BFF
-
-La capa BFF ya esta preparada en `src/app/api`, pero no implementada funcionalmente. La intencion documentada en el codigo es:
-
-- `auth`: sesion y cookies via Firebase Auth.
-- `onboarding`: progreso del estudiante en Firestore.
-- `resources`: recursos institucionales filtrados por tenant.
-- `campus`: edificios y puntos del campus por institucion.
-- `chatbot`: historial y mensajes, potencialmente con proveedor AI + Firestore.
-- `admin`: metricas y contenido con validacion de rol admin en servidor.
-
-Cuando Firebase exista, la validacion de auth, role e `institutionId` debe vivir en esta capa, no en `features/*`.
-
-## Estructura de carpetas actual
-
-```txt
-src/
-  app/
-    (admin)/
-    (app)/
-    (public)/
-    api/
-    design-system/
-    globals.css
-    layout.tsx
-  components/
-    auth/
-    design-system/
-    landing/
-    layout/
-    legal/
-    student/
-    ui/
-  features/
-    admin/
-    auth/
-    campus/
-    chatbot/
-    onboarding/
-    resources/
-  hooks/
-  lib/
-    mock/
-    validation/
-    utils.ts
-    utils.test.ts
-  tests/
-    fixtures/
-    setupTests.ts
-  types/
-tests/
-  e2e/
-```
-
-## Componentes principales
-
-### UI
-
-- `alert`
-- `avatar`
-- `badge`
-- `button`
-- `card`
-- `dialog`
-- `dropdown-menu`
-- `form-field`
-- `input`
-- `progress-bar`
-- `select`
-- `separator`
-- `skeleton`
-- `stepper`
-- `table`
-- `tabs`
-
-### Layout y experiencia
-
-- `Navbar`
-- `Sidebar`
-- `AppNav`
-- `AdminNav`
-- `EmptyState`
-- `AuthShell`
-- `AuthCard`
-- componentes de landing
-
-## Dependencias relevantes
-
-- `next`, `react`, `react-dom`
-- `tailwindcss`, `@tailwindcss/postcss`
-- `@radix-ui/react-dialog`, `@radix-ui/react-dropdown-menu`, `@radix-ui/react-slot`
-- `class-variance-authority`, `clsx`, `tailwind-merge`
-- `lucide-react`
-- `vitest`, `@vitejs/plugin-react`, `jsdom`
-- `@testing-library/react`, `@testing-library/jest-dom`, `@testing-library/user-event`
-- `@playwright/test`
+1. Registrarse normalmente en `/register` usando `inst-demo-001` como institución.
+2. En Firestore Console, abrir `institutions/inst-demo-001/users/{uid}` y cambiar el campo `role` de `"student"` a `"admin"`.
+3. Ejecutar el script de custom claims para actualizar el token del usuario:
+   ```bash
+   node scripts/set-admin-claims.mjs <uid>
+   ```
+   > Si el script no existe aún, actualizar los claims directamente desde Firebase Admin Console o crear el script siguiendo el patrón de `scripts/seed.mjs`.
+4. El usuario debe cerrar sesión y volver a iniciarla para que el nuevo token con `role: "admin"` sea emitido.
 
 ## Scripts disponibles
 
-```bash
-pnpm dev
-pnpm build
-pnpm lint
-pnpm test
-pnpm test:unit
-pnpm test:e2e
-pnpm test:all
+| Script | Descripción |
+|---|---|
+| `pnpm dev` | Servidor de desarrollo Next.js |
+| `pnpm build` | Build de producción |
+| `pnpm lint` | ESLint sobre todo el proyecto |
+| `pnpm test` | Tests unitarios y de componentes con Vitest |
+| `pnpm test:e2e` | Tests end-to-end con Playwright |
+| `pnpm test:all` | Unitarios + E2E |
+| `pnpm seed` | Poblar Firestore con datos de prueba |
+
+## Seguridad
+
+- Cookie `__session` HttpOnly, SameSite=lax — no accesible desde JavaScript cliente.
+- Firebase Admin verifica la session cookie en cada API Route protegida (`verifySessionCookie(cookie, true)`).
+- El segundo argumento `true` en `verifySessionCookie` valida también que los refresh tokens no hayan sido revocados.
+- Custom claims (`institutionId`, `role`) verificados server-side en cada request — nunca se leen del body o query params.
+- Al hacer signOut se llama a `auth.revokeRefreshTokens(uid)` para invalidar el token en Firebase.
+- Timeout de inactividad de 30 minutos en cliente — cierra sesión automáticamente si el usuario no interactúa.
+- Separación total de datos por institución mediante subcolecciones; imposible acceder a datos de otra institución con un token válido de otra.
+- Firestore Security Rules deben bloquear acceso directo desde cliente (todo el acceso debe pasar por la BFF).
+
+## Estructura del proyecto
+
 ```
-
-## Instalacion
-
-```bash
-pnpm install
+src/
+  app/               — páginas y API Routes (Next.js App Router)
+    (public)/        — landing, login, register
+    (app)/           — experiencia del estudiante
+    (admin)/         — panel administrativo
+    (onboarding-flow)/ — flujo de onboarding
+    api/             — BFF: endpoints protegidos con Firebase Admin
+  components/        — componentes compartidos entre features
+    auth/            — formularios y piezas de autenticación
+    layout/          — navegación, sidebar, empty state
+    ui/              — primitivos del design system (button, card, input…)
+    landing/         — bloques de la landing pública
+    legal/           — diálogos de términos y política
+  features/          — módulos organizados por dominio de negocio
+    auth/            — hook useAuth, servicio auth-client, tipos
+    dashboard/       — componentes y tipos del dashboard estudiantil
+    onboarding/      — flujo de pasos, hooks, tipos
+    resources/       — centro de recursos institucionales
+    campus/          — mapa y puntos de interés
+    chatbot/         — interfaz NezBot y lógica de consulta
+    profile/         — perfil del estudiante
+    admin/           — panel administrativo, KPIs, tablas
+  hooks/             — hooks globales compartidos entre features
+  lib/               — Firebase client/admin, utils, validación, mocks
+  types/             — tipos TypeScript globales compartidos
+scripts/             — seed de base de datos (seed.mjs)
+tests/               — tests E2E con Playwright (tests/e2e/)
 ```
-
-## Desarrollo local
-
-```bash
-pnpm dev
-```
-
-La aplicacion corre con Next.js en desarrollo. Los tests E2E usan su propio `webServer` de Playwright en `http://127.0.0.1:4173`.
-
-## Estrategia de testing actual
-
-### Unit y component tests
-
-- Vitest con entorno `jsdom`
-- setup en `src/tests/setupTests.ts`
-- incluye `src/**/*.test.{ts,tsx}`
-- hoy cubre:
-  - `src/lib/utils.test.ts`
-  - `src/lib/validation/auth.test.ts`
-  - `src/components/auth/login-form.test.tsx`
-  - `src/components/auth/register-form.test.tsx`
-
-### E2E
-
-- Playwright en `tests/e2e`
-- smoke coverage de:
-  - landing publica
-  - login
-  - registro
-
-## Convenciones del proyecto
-
-- App Router como punto de entrada unico.
-- Alias `@/` para imports internos.
-- Organizacion principal por `app`, `components`, `features`, `lib`, `hooks` y `types`.
-- Las features encapsulan dominio; los componentes encapsulan presentacion reutilizable.
-- Las llamadas a backend deben pasar por `services` y luego por la BFF.
-- Firebase/Auth/Firestore siguen siendo integraciones futuras; no deben documentarse como existentes.
-- El tono visual debe mantenerse institucional, minimalista y accesible.
-
