@@ -43,11 +43,13 @@ export default function OnboardingPage() {
   // Wrap completeModule to also persist progress to Firestore
   const completeModule = useCallback(async () => {
     if (currentModule) {
+      const { toFirestoreId } = await import("@/features/onboarding/data/id-mapping");
+      const firestoreId = toFirestoreId(currentModule.id);
       fetch("/api/onboarding", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stepId: currentModule.id }),
+        body: JSON.stringify({ stepId: firestoreId }),
       }).catch(() => {});
     }
     completeModuleBase();

@@ -1,11 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { ONBOARDING_MODULES } from "../data/onboarding-mock";
+import { useOnboarding } from "./use-onboarding";
 import type {
   OnboardingFlowState,
   OnboardingModule,
 } from "../types/onboarding-flow";
+import { toFirestoreId } from "../data/id-mapping";
 
 function deepCopyModules(modules: OnboardingModule[]): OnboardingModule[] {
   return modules.map((m) => ({
@@ -15,11 +17,40 @@ function deepCopyModules(modules: OnboardingModule[]): OnboardingModule[] {
 }
 
 export function useOnboardingFlow() {
+  const { progress } = useOnboarding();
   const [state, setState] = useState<OnboardingFlowState>({
     modules: deepCopyModules(ONBOARDING_MODULES),
     currentModuleIndex: 0,
     view: "welcome",
   });
+
+  // Apply real progress from Firestore to mock modules
+  useEffect(() => {
+    if (!progress) return;
+
+    setState((prev) => {
+      const modules = deepCopyModules(prev.modules);
+      const completedStepIds = new Set(
+        progress.steps
+          .filter((s) => s.status === "completed")
+          .map((s) => s.id)
+      );
+
+      // Mark modules as completed and unlock next sequentially
+      modules.forEach((module, idx) => {
+        const firestoreId = toFirestoreId(module.id);
+        if (completedStepIds.has(firestoreId)) {
+          module.status = "completed";
+        } else if (idx === 0) {
+          module.status = "available"; // First module is always available
+        } else if (idx > 0 && modules[idx - 1].status === "completed") {
+          module.status = "available"; // Unlock if previous is completed
+        }
+      });
+
+      return { ...prev, modules };
+    });
+  }, [progress]);
 
   const currentModule = state.modules[state.currentModuleIndex];
   const completedCount = state.modules.filter((m) => m.status === "completed").length;

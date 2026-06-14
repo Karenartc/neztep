@@ -1,4 +1,4 @@
-import type { OnboardingProgress, UpdateStepPayload } from "../types";
+import type { OnboardingProgress } from "../types";
 
 /**
  * Communicates with /api/onboarding — never with Firestore directly.
@@ -8,17 +8,55 @@ import type { OnboardingProgress, UpdateStepPayload } from "../types";
  *
  * When implementing:
  *   GET   /api/onboarding              → fetch progress for authenticated user
- *   PATCH /api/onboarding              → update a step status
+ *   POST  /api/onboarding              → mark a step as completed
  */
 export const onboardingClient = {
   /** GET /api/onboarding */
   async getProgress(): Promise<OnboardingProgress | null> {
-    return null;
+    try {
+      const res = await fetch("/api/onboarding", {
+        method: "GET",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      });
+
+      if (!res.ok) {
+        console.error(`[onboardingClient] GET failed: ${res.status}`);
+        return null;
+      }
+
+      const data = (await res.json()) as { steps?: Array<{ id: string; userStatus: string }> };
+      if (!data.steps) return null;
+
+      return {
+        userId: "",
+        institutionId: "",
+        steps: data.steps.map((s) => ({
+          id: s.id,
+          title: "",
+          description: "",
+          status: (s.userStatus ?? "pending") as "pending" | "in_progress" | "completed",
+          order: 0,
+        })),
+        completedAt: null,
+      };
+    } catch (error) {
+      console.error("[onboardingClient.getProgress]", error);
+      return null;
+    }
   },
 
-  /** PATCH /api/onboarding */
-  async updateStep(_payload: UpdateStepPayload): Promise<void> {
-    void _payload;
-    throw new Error("onboardingClient.updateStep: BFF /api/onboarding not yet implemented");
+  /** POST /api/onboarding */
+  async markStepCompleted(stepId: string): Promise<void> {
+    const res = await fetch("/api/onboarding", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stepId }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Failed to mark step as completed: ${res.status}`);
+    }
   },
 };

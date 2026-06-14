@@ -127,6 +127,15 @@ async function seed() {
       isRequired: false,
       status: "active",
     },
+    {
+      id: "step-006",
+      title: "¡Ya estás listo!",
+      description: "Finaliza personalizando tu perfil estudiantil para comenzar tu experiencia completa en Neztep.",
+      order: 6,
+      category: "perfil",
+      isRequired: false,
+      status: "active",
+    },
   ];
 
   for (const step of steps) {

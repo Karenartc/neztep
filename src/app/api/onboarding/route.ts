@@ -56,6 +56,25 @@ export async function POST(req: NextRequest) {
 
     const institutionRef = db.collection("institutions").doc(institutionId);
 
+    // Verify that the step exists
+    const stepDoc = await institutionRef.collection("onboardingSteps").doc(stepId).get();
+    if (!stepDoc.exists) {
+      return NextResponse.json({ error: "Paso no encontrado." }, { status: 404 });
+    }
+
+    // Check for existing progress to avoid duplicates
+    const existingProgress = await institutionRef
+      .collection("userProgress")
+      .where("userId", "==", uid)
+      .where("stepId", "==", stepId)
+      .limit(1)
+      .get();
+
+    if (!existingProgress.empty) {
+      // Already completed, return ok
+      return NextResponse.json({ ok: true });
+    }
+
     await institutionRef.collection("userProgress").add({
       progressId: crypto.randomUUID(),
       userId: uid,
