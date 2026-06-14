@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { onAuthStateChanged, signOut as firebaseSignOut, type User } from "firebase/auth";
+import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/lib/firebaseClient";
 
 interface AuthUser {
@@ -46,6 +46,22 @@ export function useAuth(): UseAuthReturn {
               role: data.role,
               status: data.status,
             });
+
+            if (data.role === "admin" || data.role === "superadmin") {
+              const currentPath = window.location.pathname;
+              const studentRoutes = [
+                "/dashboard",
+                "/onboarding",
+                "/resources",
+                "/campus",
+                "/chatbot",
+                "/profile",
+              ];
+
+              if (studentRoutes.some((route) => currentPath.startsWith(route))) {
+                window.location.href = "/admin";
+              }
+            }
           } else {
             setUser(null);
           }
@@ -64,15 +80,43 @@ export function useAuth(): UseAuthReturn {
 
   const signOut = useCallback(async () => {
     try {
-      await fetch("/api/auth/session", { method: "DELETE", credentials: "include" });
-      await firebaseSignOut(auth);
       setUser(null);
       setFirebaseUser(null);
-      window.location.href = "/login";
+
+      await fetch("/api/auth/session", { method: "DELETE", credentials: "include" });
+      const { signOut: fbSignOut } = await import("firebase/auth");
+      await fbSignOut(auth);
     } catch (error) {
-      console.error("[useAuth] signOut error:", error);
+      console.error("[signOut] error:", error);
+    } finally {
+      window.location.href = "/login";
     }
   }, []);
+
+  const INACTIVITY_TIMEOUT = 30 * 60 * 1000;
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+
+    const resetTimer = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (user) void signOut();
+      }, INACTIVITY_TIMEOUT);
+    };
+
+    const events = ["mousedown", "mousemove", "keydown", "scroll", "touchstart", "click"];
+
+    if (user) {
+      events.forEach((e) => window.addEventListener(e, resetTimer));
+      resetTimer();
+    }
+
+    return () => {
+      clearTimeout(timer);
+      events.forEach((e) => window.removeEventListener(e, resetTimer));
+    };
+  }, [user, signOut]);
 
   return { user, firebaseUser, isLoading, signOut };
 }

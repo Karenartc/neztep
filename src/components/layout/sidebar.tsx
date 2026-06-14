@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 import { LogOut, UserRound, X } from "lucide-react";
 import type { NavigationItem } from "@/types/design-system";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/features/auth/hooks/use-auth";
 
 export interface SidebarProps {
   items: NavigationItem[];
@@ -17,7 +20,7 @@ export function Sidebar({
   className,
   onClose,
 }: SidebarProps) {
-  // Mobile overlay passes onClose → always expanded; desktop uses CSS hover
+  const { signOut } = useAuth();
   const isMobile = !!onClose;
 
   return (
@@ -120,6 +123,7 @@ export function Sidebar({
         </Link>
         <button
           type="button"
+          onClick={signOut}
           title={!isMobile ? "Cerrar sesión" : undefined}
           className="flex h-9 w-full items-center gap-3 rounded-md px-2 text-sm font-medium text-text-secondary transition-colors hover:bg-muted hover:text-text-primary"
         >

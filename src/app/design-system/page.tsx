@@ -1,3 +1,5 @@
+"use client";
+
 import { ActionsAndForms } from "@/components/design-system/actions-and-forms";
 import { BaseComponentsShowcase } from "@/components/design-system/base-components-showcase";
 import { DashboardPatterns } from "@/components/design-system/dashboard-patterns";

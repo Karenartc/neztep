@@ -1,29 +1,72 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { auth, db } from "@/lib/firebaseAdmin";
+import { FieldValue } from "firebase-admin/firestore";
 
-/**
- * BFF stub for /api/onboarding.
- *
- * Future flow:
- *   features/onboarding/services/onboarding-client.ts
- *   → GET|PATCH /api/onboarding  (this file)
- *   → Firebase Admin SDK → Firestore (collection: onboarding_progress)
- *
- * Planned endpoints:
- *   GET   /api/onboarding          — fetch user progress (scoped to session)
- *   PATCH /api/onboarding          — update a step status
- */
-export async function GET() {
-  return NextResponse.json(
-    { error: "Not implemented — pending Firestore integration" },
-    { status: 501 },
-  );
+export async function GET(req: NextRequest) {
+  try {
+    const sessionCookie = req.cookies.get("__session")?.value;
+    if (!sessionCookie) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
+
+    const decoded = await auth.verifySessionCookie(sessionCookie, true);
+    const institutionId = decoded.institutionId as string;
+    const uid = decoded.uid;
+
+    const institutionRef = db.collection("institutions").doc(institutionId);
+
+    const [stepsSnap, progressSnap] = await Promise.all([
+      institutionRef.collection("onboardingSteps")
+        .where("status", "==", "active")
+        .orderBy("order")
+        .get(),
+      institutionRef.collection("userProgress")
+        .where("userId", "==", uid)
+        .get(),
+    ]);
+
+    const progressMap = new Map(
+      progressSnap.docs.map((d) => [d.data().stepId as string, d.data().status as string])
+    );
+
+    const steps = stepsSnap.docs.map((d) => ({
+      id: d.id,
+      ...d.data(),
+      userStatus: progressMap.get(d.id) ?? "pending",
+    }));
+
+    return NextResponse.json({ steps });
+  } catch (error) {
+    console.error("[onboarding GET]", error);
+    return NextResponse.json({ error: "Error interno." }, { status: 500 });
+  }
 }
 
-export async function PATCH(_req: NextRequest) {
-  void _req;
-  return NextResponse.json(
-    { error: "Not implemented — pending Firestore integration" },
-    { status: 501 },
-  );
+export async function POST(req: NextRequest) {
+  try {
+    const sessionCookie = req.cookies.get("__session")?.value;
+    if (!sessionCookie) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
+
+    const decoded = await auth.verifySessionCookie(sessionCookie, true);
+    const institutionId = decoded.institutionId as string;
+    const uid = decoded.uid;
+    const { stepId } = await req.json();
+
+    if (!stepId) return NextResponse.json({ error: "stepId requerido." }, { status: 400 });
+
+    const institutionRef = db.collection("institutions").doc(institutionId);
+
+    await institutionRef.collection("userProgress").add({
+      progressId: crypto.randomUUID(),
+      userId: uid,
+      institutionId,
+      stepId,
+      status: "completed",
+      completedAt: FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error("[onboarding POST]", error);
+    return NextResponse.json({ error: "Error interno." }, { status: 500 });
+  }
 }

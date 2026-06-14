@@ -6,9 +6,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   FILTER_CHIPS,
-  MOCK_POINTS_OF_INTEREST,
   POINT_FILTER_CATEGORIES,
 } from "../data/campus-mock";
 import { useCampus } from "../hooks/use-campus";
@@ -25,7 +25,7 @@ const FILTER_OPTIONS = [
 ];
 
 export function CampusClientPage() {
-  const { points, selectedPointId, selectPoint, selectedDetail } = useCampus();
+  const { points, selectedPointId, selectPoint, selectedDetail, isLoading } = useCampus();
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>("all");
 
@@ -43,7 +43,8 @@ export function CampusClientPage() {
       ? afterSearch
       : afterSearch.filter(
           (p) =>
-            POINT_FILTER_CATEGORIES[p.pointId]?.includes(activeFilter) ?? false,
+            POINT_FILTER_CATEGORIES[p.pointId]?.includes(activeFilter) ||
+            p.category === activeFilter,
         );
 
   const visiblePointIds = new Set(visiblePoints.map((p) => p.pointId));
@@ -127,40 +128,55 @@ export function CampusClientPage() {
       </div>
 
       {/* Three-column layout */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_1fr_260px]">
-        {/* Left: Buildings list */}
-        <div className="rounded-xl border border-border bg-surface p-4">
-          <BuildingsList
-            points={visiblePoints.length > 0 ? visiblePoints : MOCK_POINTS_OF_INTEREST}
-            selectedPointId={selectedPointId}
-            onSelectPoint={selectPoint}
-          />
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_1fr_260px]">
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
+          <Skeleton className="h-64 w-full" />
         </div>
+      ) : points.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-surface py-12 text-center">
+          <p className="text-sm font-medium text-text-primary">Sin información disponible</p>
+          <p className="text-xs text-text-secondary">
+            La institución aún no ha cargado contenido del campus.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_1fr_260px]">
+          {/* Left: Buildings list */}
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <BuildingsList
+              points={visiblePoints}
+              selectedPointId={selectedPointId}
+              onSelectPoint={selectPoint}
+            />
+          </div>
 
-        {/* Center: Map */}
-        <div className="rounded-xl border border-border bg-surface p-4">
-          <h2 className="mb-3 text-sm font-semibold text-text-primary">
-            Mapa referencial
-          </h2>
-          <CampusMapPlaceholder
-            points={MOCK_POINTS_OF_INTEREST}
-            selectedPointId={selectedPointId}
-            onSelectPoint={selectPoint}
-            visiblePointIds={visiblePointIds}
-          />
-        </div>
+          {/* Center: Map */}
+          <div className="rounded-xl border border-border bg-surface p-4">
+            <h2 className="mb-3 text-sm font-semibold text-text-primary">
+              Mapa referencial
+            </h2>
+            <CampusMapPlaceholder
+              points={points}
+              selectedPointId={selectedPointId}
+              onSelectPoint={selectPoint}
+              visiblePointIds={visiblePointIds}
+            />
+          </div>
 
-        {/* Right: Detail */}
-        <div className="rounded-xl border border-border bg-surface p-4">
-          {selectedDetail ? (
-            <BuildingDetail detail={selectedDetail} />
-          ) : (
-            <p className="text-sm text-text-secondary">
-              Selecciona un espacio para ver el detalle.
-            </p>
-          )}
+          {/* Right: Detail */}
+          <div className="rounded-xl border border-border bg-surface p-4">
+            {selectedDetail ? (
+              <BuildingDetail detail={selectedDetail} />
+            ) : (
+              <p className="text-sm text-text-secondary">
+                Selecciona un espacio para ver el detalle.
+              </p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </main>
   );
 }

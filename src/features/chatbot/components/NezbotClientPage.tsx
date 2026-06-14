@@ -5,7 +5,7 @@ import { Bot, Send } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
-import { SUGGESTED_QUESTIONS, getMockResponse } from "../data/nezbot-mock";
+import { SUGGESTED_QUESTIONS } from "../data/nezbot-mock";
 
 // ─── UI-layer types ────────────────────────────────────────────────────────────
 
@@ -153,32 +153,45 @@ export function NezbotClientPage() {
   const [messages, setMessages] = useState<UiMessage[]>([WELCOME_MESSAGE]);
   const [showSuggestions, setShowSuggestions] = useState(true);
   const [inputValue, setInputValue] = useState("");
+  const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  function handleSend(text: string) {
+  async function handleSend(text: string) {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || isSending) return;
 
     setShowSuggestions(false);
+    setIsSending(true);
+    setInputValue("");
 
     const ts = Date.now();
     const userMsg: UiMessage = { id: `${ts}-user`, role: "user", content: trimmed };
-    const found = getMockResponse(trimmed);
-    const botMsg: UiMessage = found
-      ? { id: `${ts}-bot`, role: "assistant", ...found }
-      : {
-          id: `${ts}-bot`,
-          role: "assistant",
-          content: "No encontré una respuesta exacta para tu pregunta.",
-          noResult: true,
-        };
+    setMessages((prev) => [...prev, userMsg]);
 
-    setMessages((prev) => [...prev, userMsg, botMsg]);
-    setInputValue("");
+    try {
+      const res = await fetch("/api/chatbot", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: trimmed }),
+      });
+      const data = await res.json();
+      const botMsg: UiMessage = res.ok
+        ? { id: `${ts}-bot`, role: "assistant", content: data.answer ?? "Sin respuesta." }
+        : { id: `${ts}-bot`, role: "assistant", content: "No encontré una respuesta exacta para tu pregunta.", noResult: true };
+      setMessages((prev) => [...prev, botMsg]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        { id: `${ts}-bot`, role: "assistant", content: "No encontré una respuesta exacta para tu pregunta.", noResult: true },
+      ]);
+    } finally {
+      setIsSending(false);
+    }
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -239,7 +252,7 @@ export function NezbotClientPage() {
               type="button"
               onClick={() => handleSend(inputValue)}
               aria-label="Enviar mensaje"
-              disabled={!inputValue.trim()}
+              disabled={!inputValue.trim() || isSending}
               className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               <Send aria-hidden="true" className="h-4 w-4" />

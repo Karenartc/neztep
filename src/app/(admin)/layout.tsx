@@ -7,11 +7,11 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
+    <div className="flex h-screen overflow-hidden bg-[#F8FAFC]">
       <AdminSidebar />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <main className="flex-1 min-w-0 overflow-auto">
         {children}
-      </div>
+      </main>
     </div>
   );
 }

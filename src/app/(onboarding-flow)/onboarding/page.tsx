@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Menu } from "lucide-react";
 import { useOnboardingFlow } from "@/features/onboarding/hooks/use-onboarding-flow";
@@ -13,6 +14,7 @@ import { NextModuleUnlocked } from "@/features/onboarding/components/NextModuleU
 import { OnboardingProgressSummary } from "@/features/onboarding/components/OnboardingProgressSummary";
 
 export default function OnboardingPage() {
+  const router = useRouter();
   const {
     state,
     currentModule,
@@ -23,13 +25,33 @@ export default function OnboardingPage() {
     startJourney,
     startModule,
     markSeen,
-    completeModule,
+    completeModule: completeModuleBase,
     continueToNext,
     startNextModule,
     goBackToIntro,
   } = useOnboardingFlow();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Redirect to dashboard when all modules are done
+  useEffect(() => {
+    if (state.view === "summary") {
+      router.push("/dashboard");
+    }
+  }, [state.view, router]);
+
+  // Wrap completeModule to also persist progress to Firestore
+  const completeModule = useCallback(async () => {
+    if (currentModule) {
+      fetch("/api/onboarding", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stepId: currentModule.id }),
+      }).catch(() => {});
+    }
+    completeModuleBase();
+  }, [currentModule, completeModuleBase]);
 
   const { view, modules } = state;
 

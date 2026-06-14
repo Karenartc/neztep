@@ -1,20 +1,24 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { auth, db } from "@/lib/firebaseAdmin";
 
-/**
- * BFF stub for /api/resources.
- *
- * Future flow:
- *   features/resources/services/resources-client.ts
- *   → GET /api/resources  (this file)
- *   → Firebase Admin SDK → Firestore (collection: resources)
- *
- * Planned endpoints:
- *   GET /api/resources          — list resources for current institution
- *   GET /api/resources?id=:id   — get a single resource
- */
-export async function GET() {
-  return NextResponse.json(
-    { error: "Not implemented — pending Firestore integration" },
-    { status: 501 },
-  );
+export async function GET(req: NextRequest) {
+  try {
+    const sessionCookie = req.cookies.get("__session")?.value;
+    if (!sessionCookie) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
+
+    const decoded = await auth.verifySessionCookie(sessionCookie, true);
+    const institutionId = decoded.institutionId as string;
+
+    const snap = await db
+      .collection("institutions").doc(institutionId)
+      .collection("institutionalContent")
+      .where("isActive", "==", true)
+      .get();
+
+    const resources = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return NextResponse.json({ resources });
+  } catch (error) {
+    console.error("[resources GET]", error);
+    return NextResponse.json({ error: "Error interno." }, { status: 500 });
+  }
 }

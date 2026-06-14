@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Mail } from "lucide-react";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "@/lib/firebaseClient";
+import { authClient } from "@/features/auth/services/auth-client";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -196,7 +199,12 @@ export function RegisterForm() {
         return;
       }
 
-      router.push("/login?registered=true");
+      // Auto-login y creación de cookie de sesión
+      const userCredential = await signInWithEmailAndPassword(auth, draft.email, draft.password);
+      const idToken = await userCredential.user.getIdToken();
+      await authClient.createSession(idToken);
+
+      router.push("/onboarding");
     } catch {
       setServerError("Error de conexión. Intenta nuevamente.");
     } finally {

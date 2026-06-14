@@ -40,8 +40,19 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: NextRequest) {
   try {
+    const sessionCookie = req.cookies.get("__session")?.value;
+
+    if (sessionCookie) {
+      try {
+        const decoded = await auth.verifySessionCookie(sessionCookie);
+        await auth.revokeRefreshTokens(decoded.uid);
+      } catch {
+        // Cookie already expired or invalid — still clear it
+      }
+    }
+
     const response = NextResponse.json({ status: "ok" }, { status: 200 });
     response.cookies.set("__session", "", {
       httpOnly: true,
