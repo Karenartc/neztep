@@ -86,8 +86,12 @@ export function RegisterForm() {
   const [institutionOptions, setInstitutionOptions] = useState<SelectOption[]>([]);
   const [careerOptions, setCareerOptions] = useState<SelectOption[]>([]);
   const [campusOptions, setCampusOptions] = useState<SelectOption[]>([]);
+  const [isLoadingInstitutions, setIsLoadingInstitutions] = useState(false);
+  const [isLoadingCareers, setIsLoadingCareers] = useState(false);
+  const [isLoadingCampuses, setIsLoadingCampuses] = useState(false);
 
   useEffect(() => {
+    setIsLoadingInstitutions(true);
     fetch("/api/institutions")
       .then((r) => r.json())
       .then((data) => {
@@ -96,7 +100,8 @@ export function RegisterForm() {
         );
         setInstitutionOptions(opts);
       })
-      .catch(() => setInstitutionOptions([]));
+      .catch(() => setInstitutionOptions([]))
+      .finally(() => setIsLoadingInstitutions(false));
   }, []);
 
   useEffect(() => {
@@ -106,6 +111,7 @@ export function RegisterForm() {
       return;
     }
 
+    setIsLoadingCareers(true);
     fetch(`/api/institutions/${draft.institutionId}/careers`)
       .then((r) => r.json())
       .then((data) => {
@@ -114,8 +120,10 @@ export function RegisterForm() {
         );
         setCareerOptions(opts);
       })
-      .catch(() => setCareerOptions([]));
+      .catch(() => setCareerOptions([]))
+      .finally(() => setIsLoadingCareers(false));
 
+    setIsLoadingCampuses(true);
     fetch(`/api/institutions/${draft.institutionId}/campuses`)
       .then((r) => r.json())
       .then((data) => {
@@ -124,7 +132,8 @@ export function RegisterForm() {
         );
         setCampusOptions(opts);
       })
-      .catch(() => setCampusOptions([]));
+      .catch(() => setCampusOptions([]))
+      .finally(() => setIsLoadingCampuses(false));
   }, [draft.institutionId]);
 
   const hasInstitution = Boolean(draft.institutionId);
@@ -269,12 +278,13 @@ export function RegisterForm() {
 
       <FormField error={errors.institutionId} id="institutionId" label="Institución">
         <Select
+          disabled={isLoadingInstitutions}
           error={Boolean(errors.institutionId)}
           id="institutionId"
           onBlur={() => touch("institutionId")}
           onChange={(e) => updateField("institutionId", e.target.value)}
           options={institutionOptions}
-          placeholder="Selecciona tu institución"
+          placeholder={isLoadingInstitutions ? "Cargando instituciones..." : "Selecciona tu institución"}
           value={draft.institutionId}
         />
       </FormField>
@@ -282,25 +292,25 @@ export function RegisterForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField error={errors.career} id="career" label="Carrera">
           <Select
-            disabled={!draft.institutionId}
+            disabled={!draft.institutionId || isLoadingCareers}
             error={Boolean(errors.career)}
             id="career"
             onBlur={() => touch("career")}
             onChange={(e) => updateField("career", e.target.value)}
             options={careerOptions}
-            placeholder="Selecciona tu carrera"
+            placeholder={isLoadingCareers ? "Cargando carreras..." : "Selecciona tu carrera"}
             value={draft.career}
           />
         </FormField>
         <FormField error={errors.campus} id="campus" label="Sede / Campus">
           <Select
-            disabled={!draft.institutionId}
+            disabled={!draft.institutionId || isLoadingCampuses}
             error={Boolean(errors.campus)}
             id="campus"
             onBlur={() => touch("campus")}
             onChange={(e) => updateField("campus", e.target.value)}
             options={campusOptions}
-            placeholder="Selecciona tu sede"
+            placeholder={isLoadingCampuses ? "Cargando sedes..." : "Selecciona tu sede"}
             value={draft.campus}
           />
         </FormField>

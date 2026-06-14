@@ -9,6 +9,7 @@ export async function GET(req: NextRequest) {
 
     const decoded = await auth.verifySessionCookie(sessionCookie, true);
     const institutionId = decoded.institutionId as string;
+    if (!institutionId) return NextResponse.json({ error: "Token sin institución." }, { status: 401 });
     const uid = decoded.uid;
 
     const institutionRef = db.collection("institutions").doc(institutionId);
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
 
     const decoded = await auth.verifySessionCookie(sessionCookie, true);
     const institutionId = decoded.institutionId as string;
+    if (!institutionId) return NextResponse.json({ error: "Token sin institución." }, { status: 401 });
     const uid = decoded.uid;
     const { stepId } = await req.json();
 

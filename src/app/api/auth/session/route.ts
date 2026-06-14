@@ -21,7 +21,8 @@ export async function POST(req: NextRequest) {
       expiresIn: SESSION_DURATION_MS,
     });
 
-    const response = NextResponse.json({ status: "ok" }, { status: 200 });
+    const role = (decoded.role as string | undefined) ?? "student";
+    const response = NextResponse.json({ status: "ok", role }, { status: 200 });
 
     response.cookies.set("__session", sessionCookie, {
       httpOnly: true,

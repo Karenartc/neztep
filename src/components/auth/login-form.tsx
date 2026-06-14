@@ -98,10 +98,16 @@ export function LoginForm() {
       const idToken = await userCredential.user.getIdToken();
       const sessionResult = await authClient.createSession(idToken);
       if (!sessionResult.ok) {
-        console.error("[login] No se pudo crear cookie de sesión:", sessionResult.error);
+        setServerError("Error al iniciar sesión. Intenta nuevamente.");
+        return;
       }
 
-      router.push("/dashboard");
+      const role = sessionResult.role;
+      if (role === "admin" || role === "superadmin") {
+        router.push("/admin");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (error: unknown) {
       if (
         error instanceof Error &&

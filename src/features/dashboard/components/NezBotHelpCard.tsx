@@ -8,26 +8,24 @@ const HELP_TOPICS = ["Trámites", "Ubicaciones", "Beneficios", "Información aca
 export function NezBotHelpCard() {
   return (
     <Card>
-      <CardContent className="p-5">
-        <div className="mb-4 flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent">
+      <CardContent className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-accent">
             <Bot aria-hidden="true" className="h-5 w-5 text-primary" />
           </div>
-          <p className="text-sm font-semibold text-text-primary">¿Necesitas ayuda?</p>
+          <div>
+            <p className="text-sm font-semibold text-text-primary">¿Necesitas ayuda?</p>
+            <p className="mt-0.5 text-xs text-text-secondary">
+              NezBot puede ayudarte a encontrar:{" "}
+              {HELP_TOPICS.map((topic, i) => (
+                <span key={topic}>
+                  {topic}{i < HELP_TOPICS.length - 1 ? ", " : "."}
+                </span>
+              ))}
+            </p>
+          </div>
         </div>
-
-        <p className="mb-2 text-xs text-text-secondary">NezBot puede ayudarte a encontrar:</p>
-
-        <ul className="mb-4 space-y-1.5">
-          {HELP_TOPICS.map((topic) => (
-            <li key={topic} className="flex items-center gap-2 text-xs text-text-secondary">
-              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
-              {topic}
-            </li>
-          ))}
-        </ul>
-
-        <Button asChild className="w-full" size="sm" variant="primary">
+        <Button asChild className="shrink-0" size="sm" variant="primary">
           <Link href="/chatbot">Preguntar a NezBot</Link>
         </Button>
       </CardContent>

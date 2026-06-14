@@ -46,22 +46,6 @@ export function useAuth(): UseAuthReturn {
               role: data.role,
               status: data.status,
             });
-
-            if (data.role === "admin" || data.role === "superadmin") {
-              const currentPath = window.location.pathname;
-              const studentRoutes = [
-                "/dashboard",
-                "/onboarding",
-                "/resources",
-                "/campus",
-                "/chatbot",
-                "/profile",
-              ];
-
-              if (studentRoutes.some((route) => currentPath.startsWith(route))) {
-                window.location.href = "/admin";
-              }
-            }
           } else {
             setUser(null);
           }

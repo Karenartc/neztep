@@ -29,6 +29,15 @@ export function CampusPreviewGrid({
       >
         Navega tu sede
       </h2>
+      {points.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-border bg-surface py-8 text-center">
+          <p className="text-sm font-medium text-text-primary">Sin puntos de interés</p>
+          <p className="text-xs text-text-secondary">La institución aún no ha cargado información del campus.</p>
+          <Link href={mapHref} className="mt-2 text-sm font-medium text-primary hover:underline">
+            Ver mapa completo
+          </Link>
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {points.map((point) => {
           const Icon = point.icon ?? CATEGORY_ICONS[point.category];
@@ -67,6 +76,7 @@ export function CampusPreviewGrid({
           </Card>
         </Link>
       </div>
+      )}
     </section>
   );
 }

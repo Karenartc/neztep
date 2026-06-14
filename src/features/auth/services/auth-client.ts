@@ -11,6 +11,7 @@ interface AuthResponse {
   ok: boolean;
   error?: string;
   uid?: string;
+  role?: string;
 }
 
 export const authClient = {
@@ -50,7 +51,7 @@ export const authClient = {
         return { ok: false, error: data.error || "Error al crear sesión." };
       }
 
-      return { ok: true };
+      return { ok: true, role: data.role as string | undefined };
     } catch {
       return { ok: false, error: "Error de conexión al crear sesión." };
     }

@@ -351,6 +351,51 @@ async function seed() {
   }
   console.log("✅ Points of interest creados");
 
+  // ══════════════════════════════════════════
+  // 8. EVENTS
+  // ══════════════════════════════════════════
+  const now = Date.now();
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const events = [
+    {
+      id: "event-001",
+      title: "Semana de Inducción",
+      description: "Ceremonia de bienvenida para estudiantes nuevos",
+      startDate: new Date(now + week),
+      endDate: new Date(now + week),
+      location: "Auditorio principal",
+      status: "published",
+    },
+    {
+      id: "event-002",
+      title: "Feria de Servicios",
+      description: "Conoce todos los servicios disponibles para estudiantes",
+      startDate: new Date(now + 2 * week),
+      endDate: new Date(now + 2 * week),
+      location: "Patio central",
+      status: "published",
+    },
+    {
+      id: "event-003",
+      title: "Taller de Plataformas Institucionales",
+      description: "Aprende a usar el portal académico y correo institucional",
+      startDate: new Date(now + 3 * week),
+      endDate: new Date(now + 3 * week),
+      location: "Sala de computación, Edificio B",
+      status: "published",
+    },
+  ];
+
+  for (const event of events) {
+    await institutionRef.collection("events").doc(event.id).set({
+      ...event,
+      institutionId,
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+  }
+  console.log("✅ Events creados");
+
   console.log("\n🎉 Seed completado exitosamente.");
   console.log(`\n📌 institutionId para usar en el registro: inst-demo-001`);
   process.exit(0);
