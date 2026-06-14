@@ -25,7 +25,15 @@ export const onboardingClient = {
         return null;
       }
 
-      const data = (await res.json()) as { steps?: Array<{ id: string; userStatus: string }> };
+      const data = (await res.json()) as {
+        steps?: Array<{
+          id: string;
+          title?: string;
+          description?: string;
+          order?: number;
+          userStatus?: string;
+        }>;
+      };
       if (!data.steps) return null;
 
       return {
@@ -33,10 +41,10 @@ export const onboardingClient = {
         institutionId: "",
         steps: data.steps.map((s) => ({
           id: s.id,
-          title: "",
-          description: "",
+          title: s.title ?? "",
+          description: s.description ?? "",
           status: (s.userStatus ?? "pending") as "pending" | "in_progress" | "completed",
-          order: 0,
+          order: s.order ?? 0,
         })),
         completedAt: null,
       };

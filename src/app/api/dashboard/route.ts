@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, db } from "@/lib/firebaseAdmin";
+import { countCompletedOnboardingSteps } from "@/lib/onboarding-progress";
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,7 +23,9 @@ export async function GET(req: NextRequest) {
 
     const userData = userDoc.data();
     const totalSteps = stepsSnap.size;
-    const completedSteps = progressSnap.docs.filter((d) => d.data().status === "completed").length;
+    const completedSteps = countCompletedOnboardingSteps(
+      progressSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
+    );
     const progressPercent = totalSteps > 0 ? Math.round((completedSteps / totalSteps) * 100) : 0;
 
     return NextResponse.json({

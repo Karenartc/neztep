@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, db } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
+import { buildOnboardingStatusMap, countCompletedOnboardingSteps } from "@/lib/onboarding-progress";
 
 export async function GET(req: NextRequest) {
   try {
@@ -24,8 +25,8 @@ export async function GET(req: NextRequest) {
         .get(),
     ]);
 
-    const progressMap = new Map(
-      progressSnap.docs.map((d) => [d.data().stepId as string, d.data().status as string])
+    const progressMap = buildOnboardingStatusMap(
+      progressSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
     );
 
     const steps = stepsSnap.docs.map((d) => ({
@@ -34,7 +35,15 @@ export async function GET(req: NextRequest) {
       userStatus: progressMap.get(d.id) ?? "pending",
     }));
 
-    return NextResponse.json({ steps });
+    return NextResponse.json({
+      steps,
+      progress: {
+        total: steps.length,
+        completed: countCompletedOnboardingSteps(
+          progressSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
+        ),
+      },
+    });
   } catch (error) {
     console.error("[onboarding GET]", error);
     return NextResponse.json({ error: "Error interno." }, { status: 500 });
@@ -50,7 +59,8 @@ export async function POST(req: NextRequest) {
     const institutionId = decoded.institutionId as string;
     if (!institutionId) return NextResponse.json({ error: "Token sin institución." }, { status: 401 });
     const uid = decoded.uid;
-    const { stepId } = await req.json();
+    const body = (await req.json()) as { stepId?: string };
+    const stepId = body.stepId?.trim();
 
     if (!stepId) return NextResponse.json({ error: "stepId requerido." }, { status: 400 });
 
@@ -76,7 +86,6 @@ export async function POST(req: NextRequest) {
     }
 
     await institutionRef.collection("userProgress").add({
-      progressId: crypto.randomUUID(),
       userId: uid,
       institutionId,
       stepId,

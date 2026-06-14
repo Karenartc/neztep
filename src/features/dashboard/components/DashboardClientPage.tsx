@@ -60,7 +60,9 @@ interface DashboardData {
 interface ApiStep {
   id: string;
   title: string;
+  description?: string;
   category: string;
+  order?: number;
   isRequired: boolean;
   userStatus: string;
 }
@@ -146,7 +148,7 @@ export function DashboardClientPage() {
             category: s.category,
             status: s.userStatus === "in_progress" ? "in_progress" : "pending",
             priority: i < 2 ? "high" : "medium",
-            href: "/onboarding",
+            href: `/onboarding?step=${encodeURIComponent(s.id)}`,
           }));
         setPendingTasks(pending);
 

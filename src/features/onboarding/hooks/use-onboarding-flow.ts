@@ -1,62 +1,67 @@
 "use client";
 
-import { useCallback, useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ONBOARDING_MODULES } from "../data/onboarding-mock";
 import { useOnboarding } from "./use-onboarding";
 import type {
   OnboardingFlowState,
-  OnboardingModule,
 } from "../types/onboarding-flow";
 import { toFirestoreId } from "../data/id-mapping";
-
-function deepCopyModules(modules: OnboardingModule[]): OnboardingModule[] {
-  return modules.map((m) => ({
-    ...m,
-    items: m.items.map((i) => ({ ...i })),
-  }));
-}
+import {
+  applyProgressToModules,
+  cloneModules,
+  findNextPendingModuleIndex,
+  resolveInitialModuleIndex,
+  resolveInitialView,
+} from "../lib/flow-state";
 
 export function useOnboardingFlow() {
-  const { progress } = useOnboarding();
+  const { progress, isLoading } = useOnboarding();
+  const [initialStepId, setInitialStepId] = useState<string | null>(null);
+  const [hasResolvedInitialStep, setHasResolvedInitialStep] = useState(false);
   const [state, setState] = useState<OnboardingFlowState>({
-    modules: deepCopyModules(ONBOARDING_MODULES),
+    modules: cloneModules(ONBOARDING_MODULES),
     currentModuleIndex: 0,
     view: "welcome",
   });
 
-  // Apply real progress from Firestore to mock modules
   useEffect(() => {
-    if (!progress) return;
+    const params = new URLSearchParams(window.location.search);
+    setInitialStepId(params.get("step"));
+    setHasResolvedInitialStep(true);
+  }, []);
 
-    setState((prev) => {
-      const modules = deepCopyModules(prev.modules);
-      const completedStepIds = new Set(
-        progress.steps
-          .filter((s) => s.status === "completed")
-          .map((s) => s.id)
-      );
+  useEffect(() => {
+    if (isLoading || !hasResolvedInitialStep) return;
 
-      // Mark modules as completed and unlock next sequentially
-      modules.forEach((module, idx) => {
-        const firestoreId = toFirestoreId(module.id);
-        if (completedStepIds.has(firestoreId)) {
-          module.status = "completed";
-        } else if (idx === 0) {
-          module.status = "available"; // First module is always available
-        } else if (idx > 0 && modules[idx - 1].status === "completed") {
-          module.status = "available"; // Unlock if previous is completed
-        }
-      });
+    const modules = applyProgressToModules(ONBOARDING_MODULES, progress?.steps ?? []);
+    const currentModuleIndex = resolveInitialModuleIndex(modules, initialStepId);
 
-      return { ...prev, modules };
+    setState({
+      modules,
+      currentModuleIndex: currentModuleIndex === -1 ? 0 : currentModuleIndex,
+      view: resolveInitialView(modules),
     });
-  }, [progress]);
+  }, [hasResolvedInitialStep, initialStepId, isLoading, progress]);
+
+  const syncSelectedModule = useCallback(
+    (moduleId: string) => {
+      const params = new URLSearchParams(window.location.search);
+      params.set("step", toFirestoreId(moduleId));
+      window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
+    },
+    [],
+  );
 
   const currentModule = state.modules[state.currentModuleIndex];
   const completedCount = state.modules.filter((m) => m.status === "completed").length;
   const totalModules = state.modules.length;
   const exploredCount = currentModule?.items.filter((i) => i.seen).length ?? 0;
   const allExplored = exploredCount === (currentModule?.items.length ?? 0) && exploredCount > 0;
+  const nextPendingModuleIndex = useMemo(
+    () => findNextPendingModuleIndex(state.modules, state.currentModuleIndex),
+    [state.currentModuleIndex, state.modules],
+  );
 
   const startJourney = useCallback(() => {
     setState((prev) => ({ ...prev, view: "intro" }));
@@ -68,7 +73,7 @@ export function useOnboardingFlow() {
 
   const markSeen = useCallback((itemId: string) => {
     setState((prev) => {
-      const modules = deepCopyModules(prev.modules);
+      const modules = cloneModules(prev.modules);
       const mod = modules[prev.currentModuleIndex];
       const item = mod.items.find((i) => i.id === itemId);
       if (item && !item.seen) item.seen = true;
@@ -78,44 +83,66 @@ export function useOnboardingFlow() {
 
   const completeModule = useCallback(() => {
     setState((prev) => {
-      const modules = deepCopyModules(prev.modules);
-      modules[prev.currentModuleIndex].status = "completed";
-      const nextIndex = prev.currentModuleIndex + 1;
-      if (nextIndex < modules.length) {
-        modules[nextIndex].status = "available";
+      const modules = cloneModules(prev.modules);
+      const current = modules[prev.currentModuleIndex];
+      if (!current) {
+        return prev;
       }
+
+      current.status = "completed";
+      current.items = current.items.map((item) => ({ ...item, seen: true }));
+
       return { ...prev, modules, view: "completion" };
     });
   }, []);
 
   const continueToNext = useCallback(() => {
-    setState((prev) => {
-      const nextIndex = prev.currentModuleIndex + 1;
-      if (nextIndex >= prev.modules.length) {
-        return { ...prev, view: "summary" };
-      }
-      return { ...prev, view: "next-module" };
-    });
-  }, []);
+    setState((prev) => ({
+      ...prev,
+      view: nextPendingModuleIndex === -1 ? "summary" : "next-module",
+    }));
+  }, [nextPendingModuleIndex]);
 
   const startNextModule = useCallback(() => {
-    setState((prev) => {
-      const nextIndex = prev.currentModuleIndex + 1;
-      if (nextIndex >= prev.modules.length) {
-        return { ...prev, view: "summary" };
-      }
-      return { ...prev, currentModuleIndex: nextIndex, view: "intro" };
-    });
-  }, []);
+    if (nextPendingModuleIndex === -1) {
+      setState((prev) => ({ ...prev, view: "summary" }));
+      return;
+    }
+
+    const nextModule = state.modules[nextPendingModuleIndex];
+    if (nextModule) {
+      syncSelectedModule(nextModule.id);
+    }
+
+    setState((prev) => ({
+      ...prev,
+      currentModuleIndex: nextPendingModuleIndex,
+      view: "intro",
+    }));
+  }, [nextPendingModuleIndex, state.modules, syncSelectedModule]);
 
   const goBackToIntro = useCallback(() => {
     setState((prev) => ({ ...prev, view: "intro" }));
   }, []);
 
-  const nextModule =
-    state.currentModuleIndex + 1 < totalModules
-      ? state.modules[state.currentModuleIndex + 1]
-      : null;
+  const selectModule = useCallback(
+    (moduleId: string) => {
+      const targetIndex = state.modules.findIndex((module) => module.id === moduleId);
+      if (targetIndex === -1 || state.modules[targetIndex]?.status === "locked") {
+        return;
+      }
+
+      syncSelectedModule(moduleId);
+      setState((prev) => ({
+        ...prev,
+        currentModuleIndex: targetIndex,
+        view: "intro",
+      }));
+    },
+    [state.modules, syncSelectedModule],
+  );
+
+  const nextModule = nextPendingModuleIndex !== -1 ? state.modules[nextPendingModuleIndex] : null;
 
   return {
     state,
@@ -132,5 +159,6 @@ export function useOnboardingFlow() {
     continueToNext,
     startNextModule,
     goBackToIntro,
+    selectModule,
   };
 }
