@@ -48,7 +48,7 @@ export function ProfileClientPage() {
 
   return (
     <main className="flex flex-col gap-4">
-      <ProfileHeader />
+      <ProfileHeader name={user.fullName ?? ""} />
       <ProfileView profile={profile} />
     </main>
   );
