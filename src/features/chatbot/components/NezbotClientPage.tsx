@@ -179,10 +179,11 @@ export function NezbotClientPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ query: trimmed }),
       });
-      const data = await res.json();
-      const botMsg: UiMessage = res.ok
-        ? { id: `${ts}-bot`, role: "assistant", content: data.answer ?? "Sin respuesta." }
-        : { id: `${ts}-bot`, role: "assistant", content: "No encontré una respuesta exacta para tu pregunta.", noResult: true };
+      const data = (await res.json()) as { answer?: string | null };
+      const botMsg: UiMessage =
+        res.ok && data.answer
+          ? { id: `${ts}-bot`, role: "assistant", content: data.answer }
+          : { id: `${ts}-bot`, role: "assistant", content: "No encontré una respuesta exacta para tu pregunta.", noResult: true };
       setMessages((prev) => [...prev, botMsg]);
     } catch {
       setMessages((prev) => [

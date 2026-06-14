@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { NezbotClientPage } from "../components/NezbotClientPage";
 import { SUGGESTED_QUESTIONS, getMockResponse } from "../data/nezbot-mock";
 
@@ -16,6 +16,37 @@ vi.mock("next/link", () => ({
 
 // jsdom does not implement scrollIntoView
 Element.prototype.scrollIntoView = vi.fn();
+
+// ─── Fetch mock helpers ───────────────────────────────────────────────────────
+
+const BOT_ANSWERS: Record<string, string> = {
+  imprimir: "Puedes imprimir en la Biblioteca, Laboratorio 3 y Edificio Central.",
+  carnet: "Dirígete a la oficina de Registro Académico con tu cédula de identidad. La credencial se entrega en 3 días hábiles.",
+  credencial: "Dirígete a la oficina de Registro Académico con tu cédula de identidad. La credencial se entrega en 3 días hábiles.",
+  bienestar: "Contamos con el Centro de Apoyo Estudiantil (CAE) que ofrece atención psicológica gratuita.",
+};
+
+function mockChatbotFetch() {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation((_url: string, opts?: RequestInit) => {
+      if (opts?.method === "POST") {
+        const body = JSON.parse(opts.body as string) as { query: string };
+        const q = body.query.toLowerCase();
+        const match = Object.entries(BOT_ANSWERS).find(([k]) => q.includes(k));
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve(
+              match ? { answer: match[1], source: null } : { answer: null, source: null },
+            ),
+        });
+      }
+      // GET — no suggestions loaded from server in these tests
+      return Promise.resolve({ ok: true, json: () => Promise.resolve({ faqs: [] }) });
+    }),
+  );
+}
 
 // ─── Estado inicial — la burbuja de bienvenida siempre está presente ──────────
 
@@ -75,7 +106,6 @@ describe("NezbotClientPage — estado inicial", () => {
 
   it("no renderiza la lista de temas (Ubicaciones, Trámites, etc.) como contenido centrado", () => {
     render(<NezbotClientPage />);
-    // These were the old topic bullet points in the centered hero
     expect(screen.queryByText("Procesos académicos")).not.toBeInTheDocument();
   });
 
@@ -111,6 +141,9 @@ describe("NezbotClientPage — estado inicial", () => {
 // ─── Conversación ─────────────────────────────────────────────────────────────
 
 describe("NezbotClientPage — conversación", () => {
+  beforeEach(() => mockChatbotFetch());
+  afterEach(() => vi.unstubAllGlobals());
+
   it("muestra el mensaje del usuario al enviar", async () => {
     const user = userEvent.setup();
     render(<NezbotClientPage />);
@@ -134,27 +167,22 @@ describe("NezbotClientPage — conversación", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("muestra respuesta del bot con lista y acción para 'imprimir'", async () => {
+  it("muestra respuesta del bot para 'imprimir'", async () => {
     const user = userEvent.setup();
     render(<NezbotClientPage />);
     const input = screen.getByRole("textbox", { name: /escribe tu pregunta/i });
     await user.type(input, "imprimir");
     await user.keyboard("{Enter}");
-    expect(screen.getByText(/puedes imprimir en/i)).toBeInTheDocument();
-    expect(screen.getByText("Biblioteca")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /ver en campus/i })).toBeInTheDocument();
+    expect(await screen.findByText(/puedes imprimir en/i)).toBeInTheDocument();
   });
 
-  it("muestra respuesta con acción contextual para 'carnet'", async () => {
+  it("muestra respuesta del bot para 'carnet'", async () => {
     const user = userEvent.setup();
     render(<NezbotClientPage />);
     const input = screen.getByRole("textbox", { name: /escribe tu pregunta/i });
     await user.type(input, "carnet");
     await user.keyboard("{Enter}");
-    expect(screen.getByText(/secretaría académica/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /abrir centro de información/i }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/registro académico/i)).toBeInTheDocument();
   });
 
   it("muestra estado sin resultados con CTAs de navegación", async () => {
@@ -163,7 +191,7 @@ describe("NezbotClientPage — conversación", () => {
     const input = screen.getByRole("textbox", { name: /escribe tu pregunta/i });
     await user.type(input, "xyzpreguntasinrespuesta");
     await user.keyboard("{Enter}");
-    expect(screen.getByText(/no encontré una respuesta exacta/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no encontré una respuesta exacta/i)).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /ver centro de información/i }),
     ).toBeInTheDocument();
@@ -185,7 +213,7 @@ describe("NezbotClientPage — conversación", () => {
     const input = screen.getByRole("textbox", { name: /escribe tu pregunta/i });
     await user.type(input, "bienestar");
     await user.click(screen.getByRole("button", { name: /enviar mensaje/i }));
-    expect(screen.getByText(/bienestar estudiantil/i)).toBeInTheDocument();
+    expect(await screen.findByText(/centro de apoyo estudiantil/i)).toBeInTheDocument();
   });
 
   it("no envía con input vacío — sugerencias siguen visibles", async () => {
@@ -202,7 +230,7 @@ describe("NezbotClientPage — conversación", () => {
     render(<NezbotClientPage />);
     await user.click(screen.getByRole("button", { name: "¿Dónde puedo imprimir?" }));
     expect(screen.getByText("¿Dónde puedo imprimir?")).toBeInTheDocument();
-    expect(screen.getByText(/puedes imprimir en/i)).toBeInTheDocument();
+    expect(await screen.findByText(/puedes imprimir en/i)).toBeInTheDocument();
   });
 
   it("mantiene la burbuja de bienvenida visible durante la conversación", async () => {
