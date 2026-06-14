@@ -197,6 +197,15 @@ async function seed() {
       url: "https://universidad-demo.cl/becas",
       isActive: true,
     },
+    {
+      id: "content-006",
+      title: "Centro de Apoyo Estudiantil",
+      description: "Atención psicológica, orientación vocacional y apoyo al bienestar estudiantil.",
+      category: "bienestar",
+      contentType: "enlace",
+      url: "https://universidad-demo.cl/bienestar",
+      isActive: true,
+    },
   ];
 
   for (const item of content) {

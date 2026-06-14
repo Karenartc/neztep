@@ -1,7 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, FileText, HelpCircle, Search } from "lucide-react";
+import {
+  Bell,
+  ClipboardList,
+  DollarSign,
+  FileText,
+  GraduationCap,
+  Heart,
+  HelpCircle,
+  Search,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,37 +20,53 @@ import { cn } from "@/lib/utils";
 import { FeaturedBanner } from "./FeaturedBanner";
 import { ResourceCard } from "./ResourceCard";
 import { NezBotCTA } from "./NezBotCTA";
-import {
-  FILTER_CATEGORIES,
-  QUICK_LINKS,
-} from "../data/resources-mock";
-import type { FilterCategory, ResourceItem } from "../types";
+import { FILTER_CATEGORIES } from "../data/resources-mock";
+import type { FilterCategory, QuickLink, ResourceItem } from "../types";
+
+const CATEGORY_ICON_MAP: Record<ResourceItem["category"], LucideIcon> = {
+  academic: GraduationCap,
+  admin: ClipboardList,
+  wellbeing: Heart,
+  financial: DollarSign,
+};
+
+const CATEGORY_MAP: Record<string, ResourceItem["category"]> = {
+  // English (legacy)
+  academic: "academic",
+  administrative: "admin",
+  admin: "admin",
+  wellbeing: "wellbeing",
+  health: "wellbeing",
+  financial: "financial",
+  // Spanish (seed)
+  reglamentos: "admin",
+  académico: "academic",
+  academico: "academic",
+  digital: "admin",
+  beneficios: "financial",
+  bienestar: "wellbeing",
+};
 
 interface ApiResource {
   id: string;
   title?: string;
   description?: string;
   category?: string;
-  href?: string;
+  contentType?: string;
+  url?: string;
   [key: string]: unknown;
 }
 
 function toResourceItem(r: ApiResource): ResourceItem {
-  const categoryMap: Record<string, ResourceItem["category"]> = {
-    academic: "academic",
-    administrative: "admin",
-    admin: "admin",
-    wellbeing: "wellbeing",
-    health: "wellbeing",
-    financial: "financial",
-  };
+  const cat = (r.category ?? "").toLowerCase();
+  const mappedCategory = CATEGORY_MAP[cat] ?? "academic";
   return {
     id: r.id,
-    title: (r.title as string) ?? "Recurso",
-    description: (r.description as string) ?? "",
-    Icon: FileText,
-    category: categoryMap[r.category as string] ?? "academic",
-    href: (r.href as string) ?? "#",
+    title: r.title ?? "Recurso",
+    description: r.description ?? "",
+    Icon: CATEGORY_ICON_MAP[mappedCategory] ?? FileText,
+    category: mappedCategory,
+    href: r.url || "#",
   };
 }
 
@@ -61,6 +87,17 @@ export function ResourcesClientPage() {
       .catch(() => {})
       .finally(() => setIsLoading(false));
   }, []);
+
+  const quickLinks: QuickLink[] = apiResources
+    .filter((item) => item.href !== "#")
+    .slice(0, 3)
+    .map((item) => ({
+      id: item.id,
+      title: item.title,
+      description: item.description,
+      Icon: CATEGORY_ICON_MAP[item.category] ?? FileText,
+      href: item.href,
+    }));
 
   const filteredResources = apiResources.filter((item) => {
     const matchesCategory =
@@ -97,7 +134,11 @@ export function ResourcesClientPage() {
       </header>
 
       {/* Featured banner */}
-      <FeaturedBanner quickLinks={QUICK_LINKS} />
+      {isLoading ? (
+        <Skeleton className="h-48 w-full rounded-2xl" />
+      ) : quickLinks.length > 0 ? (
+        <FeaturedBanner quickLinks={quickLinks} />
+      ) : null}
 
       {/* Search */}
       <div className="relative">

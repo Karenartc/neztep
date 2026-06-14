@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Bot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -17,8 +18,8 @@ export function NezBotCTA() {
           </p>
         </div>
       </div>
-      <Button size="lg" className="w-full shrink-0 sm:w-auto">
-        Preguntar a NezBot →
+      <Button asChild size="lg" className="w-full shrink-0 sm:w-auto">
+        <Link href="/chatbot">Preguntar a NezBot →</Link>
       </Button>
     </section>
   );
