@@ -1,11 +1,16 @@
+"use client";
+
 import { useState } from "react";
 import {
+  ArrowRight,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   ExternalLink,
   FileText,
   Info,
+  Lightbulb,
+  ListChecks,
   Map,
   PlayCircle,
 } from "lucide-react";
@@ -74,7 +79,7 @@ function ExplorationCard({ item, expanded, onToggle, onMarkSeen }: ExplorationCa
               {item.title}
             </span>
             {item.seen && (
-              <span className="text-xs font-medium text-success">Explorado</span>
+              <span className="text-xs font-medium text-success">Revisado</span>
             )}
           </div>
           <p className="mt-1 text-sm text-text-secondary leading-relaxed">
@@ -101,26 +106,70 @@ function ExplorationCard({ item, expanded, onToggle, onMarkSeen }: ExplorationCa
       </button>
 
       {expanded && (
-        <div className="border-t border-border px-4 pb-4 pt-3">
-          <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-primary">
+        <div className="border-t border-border px-4 pb-4 pt-3 space-y-4">
+          <span className="inline-block rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-primary">
             {ITEM_TYPE_LABELS[item.type]}
           </span>
-          <p className="mt-3 text-sm leading-relaxed text-text-secondary">
-            {item.description}
-          </p>
-          {!item.seen && (
+
+          {item.whatToDo && item.whatToDo.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                <ListChecks aria-hidden="true" className="h-3.5 w-3.5" />
+                Qué debes hacer
+              </div>
+              <ul className="space-y-1.5">
+                {item.whatToDo.map((step, i) => (
+                  <li
+                    key={i}
+                    className="flex items-start gap-2 text-sm leading-relaxed text-text-primary"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
+                    />
+                    {step}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {item.whyItMatters && (
+            <div className="flex items-start gap-2.5 rounded-lg border border-primary/20 bg-accent px-3 py-2.5">
+              <Lightbulb aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary mb-1">
+                  Por qué importa
+                </p>
+                <p className="text-sm leading-relaxed text-text-secondary">
+                  {item.whyItMatters}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {item.resourceSlug && (
+            <Link
+              href={`/demo-resource/${item.resourceSlug}`}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+            >
+              <ExternalLink aria-hidden="true" className="h-4 w-4" />
+              Abrir recurso de apoyo
+            </Link>
+          )}
+
+          {item.seen ? (
+            <p className="text-xs font-medium text-success flex items-center gap-1.5">
+              <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />
+              Revisado
+            </p>
+          ) : (
             <Button
               size="sm"
-              className="mt-4"
               onClick={() => onMarkSeen(item.id)}
             >
-              Marcar como revisado
+              Ya lo revisé
             </Button>
-          )}
-          {item.seen && (
-            <p className="mt-3 text-xs font-medium text-success">
-              Ya revisaste este contenido.
-            </p>
           )}
         </div>
       )}
@@ -166,29 +215,29 @@ export function OnboardingExploration({
     <div className="flex flex-col gap-8">
       <div className="space-y-2">
         <span className="inline-block rounded-full bg-accent px-3 py-0.5 text-xs font-medium text-primary">
-          Paso {module.order} de {totalModules}
+          Actividad {module.order} de {totalModules}
         </span>
         <h1 className="text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl">
           {module.title}
         </h1>
         {allExplored ? (
           <p className="text-base font-medium text-success">
-            ¡Estás a un paso de completar este módulo!
+            ¡Excelente! Revisaste todo el contenido de esta actividad.
           </p>
         ) : oneLeft ? (
           <p className="text-base text-text-secondary">
-            ¡Solo queda un contenido! Estás muy cerca de terminar.
+            Solo falta uno. Estás muy cerca de completar esta actividad.
           </p>
         ) : (
           <p className="text-base text-text-secondary">
-            Haz clic en cada contenido para revisarlo y marcarlo como completado.
+            Revisa cada contenido para conocer este recurso importante de tu institución.
           </p>
         )}
       </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between text-sm text-text-secondary">
-          <span>Progreso del módulo</span>
+          <span>Contenidos revisados</span>
           <span>
             {exploredCount} de {totalItems}
           </span>
@@ -214,13 +263,13 @@ export function OnboardingExploration({
         <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-accent px-4 py-3">
           <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
           <p className="flex-1 text-sm text-text-primary">
-            Consulta la guía de referencia de este módulo antes de marcar los contenidos.
+            Abre este recurso de apoyo para revisar información complementaria del módulo.
           </p>
           <Link
             href={resourceUrl}
             className="shrink-0 text-sm font-medium text-primary hover:underline"
           >
-            Ver guía
+            Abrir recurso de apoyo
           </Link>
         </div>
       )}
@@ -242,13 +291,21 @@ export function OnboardingExploration({
         <Button variant="secondary" className="w-full sm:w-auto" onClick={onBack}>
           ← Anterior
         </Button>
-        <Button
-          className="w-full sm:w-auto"
-          onClick={allExplored ? onComplete : undefined}
-          disabled={!allExplored}
-        >
-          {allExplored ? "Finalizar módulo" : "Continuar"}
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            className="w-full gap-2 sm:w-auto"
+            onClick={allExplored ? onComplete : undefined}
+            disabled={!allExplored}
+          >
+            Marcar módulo como completado
+            {allExplored && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
+          </Button>
+          {!allExplored && (
+            <p className="text-xs text-text-secondary">
+              Revisa todos los contenidos de este módulo antes de marcarlo como completado.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

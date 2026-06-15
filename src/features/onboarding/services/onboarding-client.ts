@@ -1,14 +1,10 @@
-import type { OnboardingProgress } from "../types";
+import type { OnboardingContent, OnboardingProgress } from "../types";
 
 /**
  * Communicates with /api/onboarding — never with Firestore directly.
  *
  * Architectural rule:
  *   features/onboarding  →  /api/onboarding (BFF)  →  Firestore
- *
- * When implementing:
- *   GET   /api/onboarding              → fetch progress for authenticated user
- *   POST  /api/onboarding              → mark a step as completed
  */
 export const onboardingClient = {
   /** GET /api/onboarding */
@@ -35,6 +31,8 @@ export const onboardingClient = {
           resourceUrl?: string;
           isRequired?: boolean;
           userStatus?: string;
+          contents?: OnboardingContent[];
+          reviewedContentIds?: string[];
         }>;
       };
       if (!data.steps) return null;
@@ -51,6 +49,8 @@ export const onboardingClient = {
           category: s.category,
           resourceUrl: s.resourceUrl,
           isRequired: s.isRequired,
+          contents: s.contents,
+          reviewedContentIds: s.reviewedContentIds ?? [],
         })),
         completedAt: null,
       };
@@ -60,7 +60,7 @@ export const onboardingClient = {
     }
   },
 
-  /** POST /api/onboarding */
+  /** POST /api/onboarding — marks the whole step as completed */
   async markStepCompleted(stepId: string): Promise<void> {
     const res = await fetch("/api/onboarding", {
       method: "POST",
@@ -71,6 +71,20 @@ export const onboardingClient = {
 
     if (!res.ok) {
       throw new Error(`Failed to mark step as completed: ${res.status}`);
+    }
+  },
+
+  /** POST /api/onboarding/review — persists a single reviewed content card */
+  async markContentReviewed(stepId: string, contentId: string): Promise<void> {
+    const res = await fetch("/api/onboarding/review", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stepId, contentId }),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Failed to mark content as reviewed: ${res.status}`);
     }
   },
 };

@@ -1010,6 +1010,126 @@ const PAGES: Record<string, ResourcePage> = {
     contact: "Coordinación Estudiantil — estudiantes@umv.demo.cl",
     schedule: "Lunes a viernes, 10:00 – 18:00 h",
   },
+  "mapa-campus": {
+    title: "Mapa del Campus UMV",
+    category: "Administrativo",
+    description:
+      "Plano de referencia del campus con la ubicación de edificios, servicios y zonas principales.",
+    sections: [
+      {
+        heading: "Edificios principales",
+        items: [
+          "Edificio A — Rectoría, Registro Académico y aulas (Pisos 1–4)",
+          "Edificio B — Laboratorios de computación y Mesa de Ayuda TI (Pisos 1–3)",
+          "Edificio C — Bienestar estudiantil, enfermería y psicología (Pisos 1–2)",
+          "Edificio D — Biblioteca Central y salas de estudio (Pisos 1–3)",
+          "Edificio E — Aulas de clases y laboratorios especializados (Pisos 1–4)",
+          "Edificio F — Casino universitario y cafeterías",
+        ],
+      },
+      {
+        heading: "Servicios y puntos clave",
+        items: [
+          "Acceso principal — calle Av. Universitaria 1500",
+          "Estacionamiento de bicicletas — costado Edificio A",
+          "Cancha deportiva y multicancha — Sector Norte del campus",
+          "Patio Central — punto de encuentro y zona de seguridad Edificios A y B",
+          "Estacionamiento Norte — zona de seguridad Edificio C",
+        ],
+      },
+      {
+        heading: "Cómo orientarse",
+        items: [
+          "Los edificios están identificados con letras en los accesos",
+          "Las salas siguen el formato: Letra del edificio + Piso + Número (ej: B201)",
+          "Los baños están en todos los pisos de cada edificio",
+          "El casino y cafeterías están en Edificio F y en Edificios A, C y D",
+        ],
+      },
+    ],
+    contact: "Administración Campus — campus@umv.demo.cl",
+    schedule: "Campus abierto: lunes a viernes 7:30 – 22:00 h, sábado 8:00 – 15:00 h",
+    code: "MAPA-CAMPUS-UMV",
+  },
+  "ubicacion-salas": {
+    title: "Guía de Ubicación de Salas y Edificios",
+    category: "Administrativo",
+    description:
+      "Cómo leer los códigos de sala, identificar edificios y llegar a tiempo a tus clases.",
+    sections: [
+      {
+        heading: "Nomenclatura de salas",
+        items: [
+          "Formato: [Letra edificio][Piso][Número de sala] — ejemplo: B201 = Edificio B, Piso 2, Sala 1",
+          "Aulas estándar: capacidad de 30 a 45 personas",
+          "Salas de seminario (prefijo S): capacidad de 15 a 20 personas",
+          "Laboratorios (prefijo LAB): acceso con carnet, reserva previa requerida",
+          "Auditorio Central (AUD): eventos y charlas institucionales",
+        ],
+      },
+      {
+        heading: "Edificios por área académica",
+        items: [
+          "Edificio A — Administración y humanidades",
+          "Edificio B — Informática, tecnología y laboratorios TI",
+          "Edificio C — Salud, bienestar y ciencias sociales",
+          "Edificio D — Biblioteca y salas de estudio grupales",
+          "Edificio E — Ingeniería, ciencias exactas y laboratorios especializados",
+        ],
+      },
+      {
+        heading: "Recomendaciones para no perderte",
+        items: [
+          "Consulta tu horario en el Portal Académico antes de cada semana",
+          "Las salas asignadas a tu carrera están en el Portal bajo 'Mi Horario'",
+          "Llega 5 minutos antes para ubicar la sala si es la primera vez",
+          "El personal en Registro Académico (Edificio A) puede orientarte sin cita previa",
+        ],
+      },
+    ],
+    contact: "Registro Académico — registro@umv.demo.cl",
+    schedule: "Lunes a viernes, 9:00 – 14:00 h",
+    code: "SALAS-UMV-2025",
+  },
+  "campus-virtual": {
+    title: "Campus Virtual — Plataforma de Aprendizaje",
+    category: "Digital",
+    description:
+      "Accede a materiales de estudio, tareas, foros y comunicaciones de tus cursos en la plataforma virtual.",
+    sections: [
+      {
+        heading: "Cómo acceder",
+        items: [
+          "Ingresa a campus.umv.demo.cl con tu correo institucional",
+          "Verás automáticamente los cursos en que estás inscrito",
+          "La plataforma funciona en computador, tablet y smartphone",
+          "Disponible las 24 horas, los 7 días de la semana",
+        ],
+      },
+      {
+        heading: "Funciones principales",
+        items: [
+          "Descarga de materiales de estudio (presentaciones, guías, bibliografía)",
+          "Entrega de tareas y trabajos en línea",
+          "Foros de discusión por asignatura",
+          "Avisos y comunicaciones de cada docente",
+          "Revisión de notas de evaluaciones en línea",
+        ],
+      },
+      {
+        heading: "Acceso a biblioteca digital",
+        items: [
+          "Desde el campus virtual puedes acceder a bases de datos académicas",
+          "EBSCO, ScienceDirect y JSTOR disponibles con tu cuenta institucional",
+          "Repositorio UMV con tesis y memorias de egresados",
+          "Capacitaciones de uso de biblioteca: miércoles 11:00 h en Biblioteca (Sala 2)",
+        ],
+      },
+    ],
+    contact: "Soporte LMS — ti@umv.demo.cl",
+    schedule: "Plataforma 24/7 — Soporte técnico: lunes a viernes 8:30 – 18:00 h",
+    code: "CV-UMV-2025",
+  },
   "reglamento-laboratorios": {
     title: "Reglamento de Uso de Laboratorios",
     category: "Académico",

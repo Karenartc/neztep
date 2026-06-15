@@ -8,6 +8,9 @@ export interface ExplorationItem {
   description: string;
   type: ItemType;
   seen: boolean;
+  whatToDo?: string[];
+  whyItMatters?: string;
+  resourceSlug?: string;
 }
 
 export interface OnboardingModule {
@@ -15,6 +18,8 @@ export interface OnboardingModule {
   order: number;
   title: string;
   description: string;
+  category?: string;
+  benefit: string;
   closingMessage: string;
   duration: string;
   preview: string[];

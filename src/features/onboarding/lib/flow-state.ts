@@ -1,5 +1,5 @@
 import type { OnboardingStep } from "../types";
-import type { FlowView, OnboardingModule } from "../types/onboarding-flow";
+import type { ExplorationItem, FlowView, ItemType, OnboardingModule } from "../types/onboarding-flow";
 import { getOnboardingVisualTemplate } from "../data/onboarding-mock";
 
 function cloneModule(module: OnboardingModule): OnboardingModule {
@@ -21,9 +21,37 @@ export function applyProgressToModules(steps: OnboardingStep[]): OnboardingModul
     const template = getOnboardingVisualTemplate(step.category);
     const isCompleted = step.status === "completed";
     const status = isCompleted ? "completed" : hasUnlockedPending ? "locked" : "available";
+    const reviewedContentIds = new Set(step.reviewedContentIds ?? []);
 
     if (!isCompleted && !hasUnlockedPending) {
       hasUnlockedPending = true;
+    }
+
+    let items: ExplorationItem[];
+    let preview: string[];
+
+    if (step.contents && step.contents.length > 0) {
+      // Use Firestore-stored contents when available
+      const sorted = [...step.contents].sort((a, b) => a.order - b.order);
+      items = sorted.map((content) => ({
+        id: content.id,
+        title: content.title,
+        description: content.description,
+        type: (content.type ?? "info") as ItemType,
+        seen: isCompleted || reviewedContentIds.has(content.id),
+        whatToDo: content.whatToDo,
+        whyItMatters: content.whyItMatters,
+        resourceSlug: content.resourceSlug,
+      }));
+      preview = sorted.slice(0, 3).map((c) => c.title);
+    } else {
+      // Fall back to visual template items (for steps without Firestore contents)
+      items = template.items.map((item) => ({
+        ...item,
+        id: `${step.id}:${item.id}`,
+        seen: isCompleted || reviewedContentIds.has(`${step.id}:${item.id}`),
+      }));
+      preview = [...template.preview];
     }
 
     return {
@@ -31,14 +59,12 @@ export function applyProgressToModules(steps: OnboardingStep[]): OnboardingModul
       order: step.order,
       title: step.title,
       description: step.description,
+      category: step.category,
+      benefit: template.benefit,
       closingMessage: template.closingMessage,
       duration: template.duration,
-      preview: [...template.preview],
-      items: template.items.map((item) => ({
-        ...item,
-        id: `${step.id}:${item.id}`,
-        seen: isCompleted,
-      })),
+      preview,
+      items,
       status,
       resourceUrl: step.resourceUrl,
     };
@@ -90,6 +116,8 @@ export function resolveInitialModuleIndex(
   return modules.length > 0 ? 0 : -1;
 }
 
-export function resolveInitialView(modules: OnboardingModule[]): FlowView {
-  return modules.length > 0 ? "intro" : "welcome";
+// Always shows the welcome hub so users see their progress before entering a module.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function resolveInitialView(_modules: OnboardingModule[]): FlowView {
+  return "welcome";
 }

@@ -9,6 +9,7 @@ import { NextModuleUnlocked } from "../components/NextModuleUnlocked";
 import { OnboardingProgressSummary } from "../components/OnboardingProgressSummary";
 import { OnboardingNav } from "../components/OnboardingNav";
 import { ONBOARDING_MODULES } from "../data/onboarding-mock";
+import type { ExplorationItem, OnboardingModule } from "../types/onboarding-flow";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -51,25 +52,70 @@ describe("OnboardingNav", () => {
 });
 
 describe("OnboardingWelcome", () => {
-  it("renders static copy and calls onStart", async () => {
+  it("renders welcome copy and calls onStart when user has no progress", async () => {
     const onStart = vi.fn();
     render(<OnboardingWelcome onStart={onStart} />);
 
-    expect(screen.getByText(/Bienvenido a Neztep/i)).toBeInTheDocument();
-    expect(screen.getByText(/10 minutos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Bienvenido a tu ruta de inicio universitaria/i)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: /Comenzar recorrido/i }));
+    await userEvent.click(screen.getByRole("button", { name: /Comenzar mi ruta/i }));
     expect(onStart).toHaveBeenCalledOnce();
+  });
+
+  it("shows returning copy and progress when user has completed steps", () => {
+    render(
+      <OnboardingWelcome
+        onStart={vi.fn()}
+        completedCount={2}
+        totalModules={6}
+        nextModuleTitle="Entiende tus procesos"
+      />,
+    );
+
+    expect(screen.getByText(/Continúa tu ruta universitaria/i)).toBeInTheDocument();
+    expect(screen.getByText(/Has completado 2 de 6 actividades/i)).toBeInTheDocument();
+    expect(screen.getByText(/Entiende tus procesos/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continuar con mi ruta/i })).toBeInTheDocument();
+  });
+
+  it("shows progress bar when totalModules > 0", () => {
+    render(
+      <OnboardingWelcome onStart={vi.fn()} completedCount={1} totalModules={4} />,
+    );
+
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
 });
 
 describe("OnboardingModuleIntro", () => {
-  it("renders the current module", () => {
+  it("renders the current module with mission language", () => {
     render(<OnboardingModuleIntro module={mockModule} totalModules={6} onStart={vi.fn()} />);
 
     expect(screen.getByText(/Conoce tu instit/i)).toBeInTheDocument();
     expect(screen.getByText(/Antes de comenzar tus clases/i)).toBeInTheDocument();
     expect(screen.getByText(/Mision institucional y valores/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tu próxima misión/i)).toBeInTheDocument();
+  });
+
+  it("shows benefit section when module has benefit", () => {
+    render(<OnboardingModuleIntro module={mockModule} totalModules={6} onStart={vi.fn()} />);
+
+    expect(screen.getByText(/Por qué importa/i)).toBeInTheDocument();
+  });
+
+  it("shows completed label when module is already done", () => {
+    const completedModule = { ...mockModule, status: "completed" as const };
+    render(<OnboardingModuleIntro module={completedModule} totalModules={6} onStart={vi.fn()} />);
+
+    expect(screen.getByText(/Ya completaste este paso/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Revisar actividad/i })).toBeInTheDocument();
+  });
+
+  it("shows updated resource label text", () => {
+    const moduleWithResource = { ...mockModule, resourceUrl: "/demo-resource/induccion" };
+    render(<OnboardingModuleIntro module={moduleWithResource} totalModules={6} onStart={vi.fn()} />);
+
+    expect(screen.getByText(/Abrir recurso de apoyo/i)).toBeInTheDocument();
   });
 });
 
@@ -91,7 +137,7 @@ describe("OnboardingExploration", () => {
     expect(screen.getByText(/Carnet digital estudiantil/i)).toBeInTheDocument();
   });
 
-  it("marks items using Firestore-based item ids", async () => {
+  it("marks items using correct item ids", async () => {
     const onSeen = vi.fn();
     render(
       <OnboardingExploration
@@ -107,7 +153,7 @@ describe("OnboardingExploration", () => {
     await userEvent.click(
       screen.getByRole("button", { name: /Carta de bienvenida del rector/i }),
     );
-    await userEvent.click(screen.getByRole("button", { name: /Marcar como revisado/i }));
+    await userEvent.click(screen.getByRole("button", { name: /Ya lo revisé/i }));
 
     expect(onSeen).toHaveBeenCalledWith("welcome-letter");
   });
@@ -124,12 +170,140 @@ describe("OnboardingExploration", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /Finalizar módulo/i })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /Marcar módulo como completado/i })).not.toBeDisabled();
+  });
+
+  it("disables completion button when not all items explored", () => {
+    render(
+      <OnboardingExploration
+        module={mockModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /Marcar módulo como completado/i })).toBeDisabled();
+    expect(screen.getByText(/Revisa todos los contenidos de este módulo/i)).toBeInTheDocument();
+  });
+
+  it("shows updated resource link label", () => {
+    const moduleWithResource = { ...mockModule, resourceUrl: "/demo-resource/induccion" };
+    render(
+      <OnboardingExploration
+        module={moduleWithResource}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("link", { name: /Abrir recurso de apoyo/i })).toBeInTheDocument();
+  });
+
+  it("shows whatToDo steps when present in item", async () => {
+    const itemWithDetails: ExplorationItem = {
+      id: "test-item",
+      title: "Sistema académico",
+      description: "Portal para revisar notas.",
+      type: "info",
+      seen: false,
+      whatToDo: ["Ingresa al portal.", "Revisa tu horario."],
+      whyItMatters: "Organiza tu vida universitaria.",
+    };
+    const richModule: OnboardingModule = {
+      ...mockModule,
+      items: [itemWithDetails],
+    };
+
+    render(
+      <OnboardingExploration
+        module={richModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /Sistema académico/i }));
+
+    expect(screen.getByText(/Qué debes hacer/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ingresa al portal/i)).toBeInTheDocument();
+    expect(screen.getByText(/Por qué importa/i)).toBeInTheDocument();
+    expect(screen.getByText(/Organiza tu vida universitaria/i)).toBeInTheDocument();
+  });
+
+  it("shows resource slug link inside card when present", async () => {
+    const itemWithSlug: ExplorationItem = {
+      id: "test-item",
+      title: "Correo institucional",
+      description: "Canal oficial de comunicación.",
+      type: "document",
+      seen: false,
+      resourceSlug: "correo-institucional",
+    };
+    const richModule: OnboardingModule = {
+      ...mockModule,
+      items: [itemWithSlug],
+    };
+
+    render(
+      <OnboardingExploration
+        module={richModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /Correo institucional/i }));
+
+    const resourceLinks = screen.getAllByRole("link", { name: /Abrir recurso de apoyo/i });
+    const cardLink = resourceLinks.find(
+      (el) => el.getAttribute("href") === "/demo-resource/correo-institucional",
+    );
+    expect(cardLink).toBeTruthy();
+  });
+
+  it("shows Revisado badge and not Ya lo revisé when item is seen", async () => {
+    const seenItem: ExplorationItem = {
+      id: "test-item",
+      title: "Carta de bienvenida",
+      description: "Mensaje de bienvenida.",
+      type: "info",
+      seen: true,
+    };
+    const moduleWithSeen: OnboardingModule = {
+      ...mockModule,
+      items: [seenItem],
+    };
+
+    render(
+      <OnboardingExploration
+        module={moduleWithSeen}
+        totalModules={6}
+        exploredCount={1}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Revisado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ya lo revisé/i })).not.toBeInTheDocument();
   });
 });
 
 describe("OnboardingCompletion", () => {
-  it("renders the completion state", () => {
+  it("renders the completion state with new copy", () => {
     render(
       <OnboardingCompletion
         moduleName="Conoce tu institucion"
@@ -138,13 +312,31 @@ describe("OnboardingCompletion", () => {
       />,
     );
 
-    expect(screen.getByText(/Excelente/i)).toBeInTheDocument();
+    expect(screen.getByText(/Excelente trabajo/i)).toBeInTheDocument();
     expect(screen.getByText(/Conoce tu instit/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continuar con mi ruta/i })).toBeInTheDocument();
+  });
+
+  it("shows next module recommendation when provided", () => {
+    render(
+      <OnboardingCompletion
+        moduleName="Conoce tu institucion"
+        closingMessage={mockModule.closingMessage}
+        completedCount={1}
+        totalModules={6}
+        nextModuleName="Descubre tus plataformas"
+        onContinue={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Siguiente recomendación/i)).toBeInTheDocument();
+    expect(screen.getByText(/Descubre tus plataformas/i)).toBeInTheDocument();
+    expect(screen.getByText(/Has completado 1 de 6 actividades/i)).toBeInTheDocument();
   });
 });
 
 describe("NextModuleUnlocked", () => {
-  it("renders the next module", () => {
+  it("renders the next module with mission CTA", () => {
     render(
       <NextModuleUnlocked
         module={ONBOARDING_MODULES[1]}
@@ -154,6 +346,7 @@ describe("NextModuleUnlocked", () => {
     );
 
     expect(screen.getByText(/Descubre tus plataformas/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continuar con mi ruta/i })).toBeInTheDocument();
   });
 });
 

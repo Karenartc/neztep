@@ -47,11 +47,110 @@ describe("onboarding flow state", () => {
     expect(findNextPendingModuleIndex(modules, 1)).toBe(2);
   });
 
-  it("opens the intro view once modules are resolved", () => {
+  it("opens the welcome hub regardless of loaded modules", () => {
     const modules = applyProgressToModules([
       { id: "step-001", title: "", description: "", status: "pending", order: 1 },
     ]);
 
-    expect(resolveInitialView(modules)).toBe("intro");
+    expect(resolveInitialView(modules)).toBe("welcome");
+  });
+
+  it("uses Firestore contents when provided in the step", () => {
+    const modules = applyProgressToModules([
+      {
+        id: "step-001",
+        title: "Portal académico",
+        description: "",
+        status: "pending",
+        order: 1,
+        contents: [
+          {
+            id: "portal-sistema",
+            title: "Sistema académico",
+            description: "Tu portal para revisar notas y horarios.",
+            whatToDo: ["Ingresa al portal.", "Revisa tu horario."],
+            whyItMatters: "Organiza tu vida universitaria.",
+            estimatedMinutes: 3,
+            order: 1,
+            type: "info" as const,
+          },
+          {
+            id: "portal-correo",
+            title: "Correo institucional",
+            description: "Canal oficial de comunicación.",
+            whatToDo: ["Activa tu correo.", "Revisa avisos."],
+            whyItMatters: "Avisos importantes llegan por correo.",
+            estimatedMinutes: 2,
+            resourceSlug: "correo-institucional",
+            order: 2,
+            type: "document" as const,
+          },
+        ],
+      },
+    ]);
+
+    const mod = modules[0]!;
+    expect(mod.items).toHaveLength(2);
+    expect(mod.items[0]?.id).toBe("portal-sistema");
+    expect(mod.items[0]?.whatToDo).toHaveLength(2);
+    expect(mod.items[0]?.whyItMatters).toBe("Organiza tu vida universitaria.");
+    expect(mod.items[1]?.id).toBe("portal-correo");
+    expect(mod.items[1]?.resourceSlug).toBe("correo-institucional");
+  });
+
+  it("marks reviewed contents as seen using reviewedContentIds", () => {
+    const modules = applyProgressToModules([
+      {
+        id: "step-001",
+        title: "",
+        description: "",
+        status: "pending",
+        order: 1,
+        reviewedContentIds: ["portal-sistema"],
+        contents: [
+          {
+            id: "portal-sistema",
+            title: "Sistema académico",
+            description: "",
+            whatToDo: [],
+            whyItMatters: "",
+            estimatedMinutes: 1,
+            order: 1,
+          },
+          {
+            id: "portal-correo",
+            title: "Correo institucional",
+            description: "",
+            whatToDo: [],
+            whyItMatters: "",
+            estimatedMinutes: 1,
+            order: 2,
+          },
+        ],
+      },
+    ]);
+
+    const mod = modules[0]!;
+    expect(mod.items[0]?.seen).toBe(true);
+    expect(mod.items[1]?.seen).toBe(false);
+  });
+
+  it("falls back to visual template items when step has no contents", () => {
+    const modules = applyProgressToModules([
+      {
+        id: "step-001",
+        title: "",
+        description: "",
+        status: "pending",
+        order: 1,
+        category: "plataformas",
+      },
+    ]);
+
+    const mod = modules[0]!;
+    // Template for "plataformas" has 3 items
+    expect(mod.items.length).toBeGreaterThan(0);
+    // Template items get prefixed IDs
+    expect(mod.items[0]?.id).toMatch(/^step-001:/);
   });
 });

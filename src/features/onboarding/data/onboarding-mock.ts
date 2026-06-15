@@ -2,6 +2,7 @@ import type { ExplorationItem, OnboardingModule } from "../types/onboarding-flow
 
 interface OnboardingVisualTemplate {
   duration: string;
+  benefit: string;
   closingMessage: string;
   preview: string[];
   items: Array<Omit<ExplorationItem, "seen">>;
@@ -9,6 +10,8 @@ interface OnboardingVisualTemplate {
 
 const DEFAULT_TEMPLATE: OnboardingVisualTemplate = {
   duration: "3 minutos",
+  benefit:
+    "Este paso es parte de tu ruta de integracion universitaria y te ayudara a comenzar con mas claridad.",
   closingMessage:
     "Has completado este paso del recorrido. Tu institucion puede ampliar este contenido en Firestore cuando el modelo incluya estos campos.",
   preview: ["Informacion institucional", "Recursos relevantes", "Siguiente paso recomendado"],
@@ -25,6 +28,8 @@ const DEFAULT_TEMPLATE: OnboardingVisualTemplate = {
 export const ONBOARDING_VISUALS_BY_CATEGORY: Record<string, OnboardingVisualTemplate> = {
   institucion: {
     duration: "3 minutos",
+    benefit:
+      "Conocer tu institucion te da claridad sobre a quien acudir y donde encontrar apoyo desde el primer dia.",
     closingMessage:
       "Ahora conoces los aspectos fundamentales de tu institucion. Sabes donde encontrar informacion importante y como acceder a apoyo cuando lo necesites.",
     preview: [
@@ -55,6 +60,8 @@ export const ONBOARDING_VISUALS_BY_CATEGORY: Record<string, OnboardingVisualTemp
   },
   plataformas: {
     duration: "5 minutos",
+    benefit:
+      "Dominar estas herramientas desde el inicio te permite gestionar tu vida academica sin fricciones.",
     closingMessage:
       "Ya conoces las plataformas que usaras durante tu carrera. Podras acceder a tus cursos, comunicarte con tus docentes y gestionar tu informacion academica.",
     preview: [
@@ -85,6 +92,8 @@ export const ONBOARDING_VISUALS_BY_CATEGORY: Record<string, OnboardingVisualTemp
   },
   academico: {
     duration: "4 minutos",
+    benefit:
+      "Entender los procesos academicos te ayuda a tomar decisiones informadas y evitar contratiempos durante el ano.",
     closingMessage:
       "Ahora entiendes mejor la dinamica academica. Podras planificar tu carrera y evitar contratiempos durante el ano.",
     preview: [
@@ -115,6 +124,8 @@ export const ONBOARDING_VISUALS_BY_CATEGORY: Record<string, OnboardingVisualTemp
   },
   campus: {
     duration: "4 minutos",
+    benefit:
+      "Orientarte en el campus te da seguridad y te permite aprovechar los servicios disponibles para ti.",
     closingMessage:
       "Ya conoces el campus y sus espacios mas importantes. Podras moverte con confianza y aprovechar los recursos disponibles.",
     preview: [
@@ -145,6 +156,8 @@ export const ONBOARDING_VISUALS_BY_CATEGORY: Record<string, OnboardingVisualTemp
   },
   apoyo: {
     duration: "3 minutos",
+    benefit:
+      "Saber que tienes apoyo disponible hace toda la diferencia cuando los desafios academicos se hacen sentir.",
     closingMessage:
       "Ahora sabes que no estas solo. Tienes servicios de apoyo academico, emocional y vocacional disponibles cuando los necesites.",
     preview: [
@@ -195,6 +208,7 @@ export function createMockOnboardingModule(
     description:
       overrides.description ??
       "Antes de comenzar tus clases es importante conocer los recursos y servicios disponibles para ti.",
+    benefit: overrides.benefit ?? template.benefit,
     closingMessage: overrides.closingMessage ?? template.closingMessage,
     duration: overrides.duration ?? template.duration,
     preview: overrides.preview ?? template.preview,

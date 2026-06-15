@@ -1,4 +1,4 @@
-import { CheckCircle2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface OnboardingCompletionProps {
@@ -6,6 +6,7 @@ interface OnboardingCompletionProps {
   closingMessage: string;
   completedCount?: number;
   totalModules?: number;
+  nextModuleName?: string;
   onContinue: () => void;
 }
 
@@ -14,6 +15,7 @@ export function OnboardingCompletion({
   closingMessage,
   completedCount,
   totalModules,
+  nextModuleName,
   onContinue,
 }: OnboardingCompletionProps) {
   const showProgress =
@@ -30,10 +32,10 @@ export function OnboardingCompletion({
 
       <div className="space-y-3">
         <h1 className="text-3xl font-semibold tracking-tight text-text-primary">
-          ¡Excelente!
+          ¡Excelente trabajo!
         </h1>
         <p className="text-base font-medium text-primary">
-          Has completado el módulo{" "}
+          Ya conoces{" "}
           <span className="font-semibold">{moduleName}</span>
         </p>
         <p className="mx-auto max-w-sm text-base text-text-secondary leading-relaxed">
@@ -44,7 +46,7 @@ export function OnboardingCompletion({
       {showProgress && (
         <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-5 text-left space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold text-text-primary">Tu progreso general</p>
+            <p className="text-sm font-semibold text-text-primary">Tu avance en la ruta</p>
             <span className="text-sm font-bold text-primary">{percent}%</span>
           </div>
           <div
@@ -61,13 +63,29 @@ export function OnboardingCompletion({
             />
           </div>
           <p className="text-xs text-text-secondary">
-            {completedCount} de {totalModules} módulos completados — ¡vas muy bien!
+            Has completado {completedCount} de {totalModules} actividades
           </p>
+
+          {nextModuleName && (
+            <div className="flex items-start gap-2 pt-1 border-t border-border">
+              <ChevronRight
+                aria-hidden="true"
+                className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+              />
+              <div className="text-left">
+                <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                  Siguiente recomendación
+                </p>
+                <p className="text-sm font-medium text-text-primary">{nextModuleName}</p>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      <Button size="lg" className="w-full sm:w-auto" onClick={onContinue}>
-        Continuar recorrido →
+      <Button size="lg" className="w-full gap-2 sm:w-auto" onClick={onContinue}>
+        Continuar con mi ruta
+        <ArrowRight aria-hidden="true" className="h-4 w-4" />
       </Button>
     </div>
   );
