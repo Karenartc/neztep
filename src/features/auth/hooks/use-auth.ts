@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { auth } from "@/lib/firebaseClient";
 
+const INACTIVITY_TIMEOUT = 30 * 60 * 1000;
+
 interface AuthUser {
   uid: string;
   email: string | null;
@@ -76,8 +78,6 @@ export function useAuth(): UseAuthReturn {
       window.location.href = "/login";
     }
   }, []);
-
-  const INACTIVITY_TIMEOUT = 30 * 60 * 1000;
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
