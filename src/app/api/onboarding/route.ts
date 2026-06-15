@@ -3,6 +3,8 @@ import { auth, db } from "@/lib/firebaseAdmin";
 import { FieldValue } from "firebase-admin/firestore";
 import { buildOnboardingStatusMap, countCompletedOnboardingSteps } from "@/lib/onboarding-progress";
 
+export const runtime = "nodejs";
+
 export async function GET(req: NextRequest) {
   try {
     const sessionCookie = req.cookies.get("__session")?.value;

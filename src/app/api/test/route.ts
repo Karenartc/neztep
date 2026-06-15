@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin'; 
 
+export const runtime = "nodejs";
+
 export async function GET() {
   try {
     const docRef = await db.collection('system_tests').add({

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, db } from "@/lib/firebaseAdmin";
 
+export const runtime = "nodejs";
+
 export async function GET(req: NextRequest) {
   try {
     const sessionCookie = req.cookies.get("__session")?.value;

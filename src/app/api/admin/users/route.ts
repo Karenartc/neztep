@@ -5,6 +5,8 @@ import {
   sortUsersByCreatedAtDesc,
 } from "@/features/admin/lib/admin-analytics";
 
+export const runtime = "nodejs";
+
 const RECENT_USERS_LIMIT = 5;
 
 export async function GET(req: NextRequest) {
