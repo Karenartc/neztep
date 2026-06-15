@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     if (!institutionId) return NextResponse.json({ error: "Sin institución." }, { status: 401 });
 
     const institutionRef = db.collection("institutions").doc(institutionId);
-    const usersSnap = await institutionRef.collection("users").get();
+    const usersSnap = await institutionRef.collection("users").where("role", "==", "student").get();
 
     const growth = buildGrowthSeries(
       usersSnap.docs.map((doc) => mapAdminRecentUser(doc.id, doc.data())),

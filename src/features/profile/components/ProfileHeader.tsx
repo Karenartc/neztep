@@ -1,6 +1,4 @@
-import { Bell } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 
 interface ProfileHeaderProps {
   name?: string;
@@ -16,9 +14,6 @@ export function ProfileHeader({ name }: ProfileHeaderProps) {
         </p>
       </div>
       <div className="hidden items-center gap-2 md:flex">
-        <Button aria-label="Ver notificaciones" size="icon" variant="ghost">
-          <Bell aria-hidden="true" className="h-4 w-4" />
-        </Button>
         <Avatar name={name ?? ""} />
       </div>
     </header>

@@ -2,18 +2,21 @@
 
 import { useEffect, useState } from "react";
 import {
-  Bell,
   ClipboardList,
   DollarSign,
+  ExternalLink,
   FileText,
   GraduationCap,
   Heart,
-  HelpCircle,
   Search,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -28,6 +31,13 @@ const CATEGORY_ICON_MAP: Record<ResourceItem["category"], LucideIcon> = {
   admin: ClipboardList,
   wellbeing: Heart,
   financial: DollarSign,
+};
+
+const CATEGORY_LABELS: Record<ResourceItem["category"], string> = {
+  academic: "Académico",
+  admin: "Administrativo",
+  wellbeing: "Bienestar",
+  financial: "Financiero",
 };
 
 const CATEGORY_MAP: Record<string, ResourceItem["category"]> = {
@@ -67,6 +77,7 @@ function toResourceItem(r: ApiResource): ResourceItem {
     Icon: CATEGORY_ICON_MAP[mappedCategory] ?? FileText,
     category: mappedCategory,
     href: r.url || "#",
+    contentType: typeof r.contentType === "string" ? r.contentType : undefined,
   };
 }
 
@@ -75,6 +86,7 @@ export function ResourcesClientPage() {
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("all");
   const [apiResources, setApiResources] = useState<ResourceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [selectedResource, setSelectedResource] = useState<ResourceItem | null>(null);
 
   useEffect(() => {
     fetch("/api/resources", { credentials: "include" })
@@ -113,24 +125,13 @@ export function ResourcesClientPage() {
   return (
     <main className="flex flex-col gap-6">
       {/* Page header */}
-      <header className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
-            Centro de información
-          </h1>
-          <p className="mt-1 text-sm text-text-secondary md:text-base">
-            Encuentra recursos, trámites y servicios importantes para tu vida universitaria.
-          </p>
-        </div>
-        <div className="hidden shrink-0 items-center gap-1 md:flex">
-          <Button size="icon" variant="ghost" aria-label="Notificaciones">
-            <Bell aria-hidden="true" className="h-4 w-4" />
-          </Button>
-          <Button size="icon" variant="ghost" aria-label="Ayuda">
-            <HelpCircle aria-hidden="true" className="h-4 w-4" />
-          </Button>
-          <Avatar name="Estudiante Sede" className="ml-1" />
-        </div>
+      <header>
+        <h1 className="text-2xl font-semibold tracking-tight text-text-primary md:text-3xl">
+          Centro de información
+        </h1>
+        <p className="mt-1 text-sm text-text-secondary md:text-base">
+          Encuentra recursos, trámites y servicios importantes para tu vida universitaria.
+        </p>
       </header>
 
       {/* Featured banner */}
@@ -205,7 +206,10 @@ export function ResourcesClientPage() {
           >
             {filteredResources.map((item) => (
               <li key={item.id}>
-                <ResourceCard item={item} />
+                <ResourceCard
+                  item={item}
+                  onOpenDetail={item.href === "#" ? () => setSelectedResource(item) : undefined}
+                />
               </li>
             ))}
           </ul>
@@ -221,6 +225,46 @@ export function ResourcesClientPage() {
 
       {/* NezBot CTA */}
       <NezBotCTA />
+
+      {/* Resource detail modal */}
+      <Dialog
+        open={!!selectedResource}
+        onOpenChange={(open) => { if (!open) setSelectedResource(null); }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{selectedResource?.title}</DialogTitle>
+          </DialogHeader>
+          {selectedResource && (
+            <div className="mt-2 space-y-4">
+              <div className="flex flex-wrap gap-2">
+                <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-primary">
+                  {CATEGORY_LABELS[selectedResource.category]}
+                </span>
+                {selectedResource.contentType && (
+                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-text-secondary">
+                    {selectedResource.contentType}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm leading-relaxed text-text-secondary">
+                {selectedResource.description}
+              </p>
+              {selectedResource.href !== "#" && (
+                <a
+                  href={selectedResource.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+                >
+                  Abrir recurso
+                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                </a>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </main>
   );
 }

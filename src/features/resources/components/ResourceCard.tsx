@@ -4,11 +4,15 @@ import type { ResourceItem } from "../types";
 
 interface ResourceCardProps {
   item: ResourceItem;
+  onOpenDetail?: () => void;
 }
 
-export function ResourceCard({ item }: ResourceCardProps) {
+export function ResourceCard({ item, onOpenDetail }: ResourceCardProps) {
   const isExternal = item.href.startsWith("http");
   const isRealUrl = item.href !== "#" && (isExternal || item.href.startsWith("/"));
+
+  const className =
+    "group flex items-start gap-4 rounded-xl border border-border bg-surface p-4 transition-all hover:border-primary/30 hover:shadow-soft cursor-pointer";
 
   const inner = (
     <>
@@ -30,9 +34,6 @@ export function ResourceCard({ item }: ResourceCardProps) {
     </>
   );
 
-  const className =
-    "group flex items-start gap-4 rounded-xl border border-border bg-surface p-4 transition-all hover:border-primary/30 hover:shadow-soft";
-
   if (isRealUrl) {
     return (
       <Link
@@ -46,5 +47,13 @@ export function ResourceCard({ item }: ResourceCardProps) {
     );
   }
 
-  return <div className={className}>{inner}</div>;
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={onOpenDetail}
+    >
+      {inner}
+    </button>
+  );
 }

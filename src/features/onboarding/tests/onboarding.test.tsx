@@ -193,8 +193,13 @@ describe("OnboardingExploration", () => {
         onBack={vi.fn()}
       />,
     );
+    // First click expands the card
     await userEvent.click(
       screen.getByRole("button", { name: /Carta de bienvenida del rector/i }),
+    );
+    // Then click "Marcar como revisado" to actually mark as seen
+    await userEvent.click(
+      screen.getByRole("button", { name: /Marcar como revisado/i }),
     );
     expect(onSeen).toHaveBeenCalledWith("i1-1");
   });

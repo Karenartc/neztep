@@ -1,6 +1,8 @@
+import { useState } from "react";
 import {
-  ChevronRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   FileText,
   Info,
   Map,
@@ -9,6 +11,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ExplorationItem, ItemType, OnboardingModule } from "../types/onboarding-flow";
+
+const ITEM_TYPE_LABELS: Record<ItemType, string> = {
+  document: "Documento",
+  video: "Video",
+  info: "Información",
+  map: "Mapa",
+};
 
 function ItemIcon({ type, seen }: { type: ItemType; seen: boolean }) {
   const cls = cn("h-5 w-5", seen ? "text-success" : "text-primary");
@@ -20,62 +29,100 @@ function ItemIcon({ type, seen }: { type: ItemType; seen: boolean }) {
 
 interface ExplorationCardProps {
   item: ExplorationItem;
-  onSeen: (id: string) => void;
+  expanded: boolean;
+  onToggle: (id: string) => void;
+  onMarkSeen: (id: string) => void;
 }
 
-function ExplorationCard({ item, onSeen }: ExplorationCardProps) {
+function ExplorationCard({ item, expanded, onToggle, onMarkSeen }: ExplorationCardProps) {
   return (
-    <button
-      type="button"
-      onClick={() => onSeen(item.id)}
-      aria-pressed={item.seen}
+    <div
       className={cn(
-        "flex w-full items-start gap-4 rounded-xl border p-4 text-left transition-all duration-200",
+        "rounded-xl border transition-all duration-200",
         item.seen
-          ? "border-success/20 bg-success/5 cursor-default"
-          : "border-border bg-surface hover:border-primary/30 hover:shadow-sm cursor-pointer",
+          ? "border-success/20 bg-success/5"
+          : expanded
+          ? "border-primary/40 bg-surface shadow-sm"
+          : "border-border bg-surface hover:border-primary/30 hover:shadow-sm",
       )}
     >
-      <div
-        className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors",
-          item.seen ? "bg-success/10" : "bg-accent",
-        )}
+      <button
+        type="button"
+        onClick={() => onToggle(item.id)}
+        aria-expanded={expanded}
+        className="flex w-full items-start gap-4 p-4 text-left"
       >
-        <ItemIcon type={item.type} seen={item.seen} />
-      </div>
+        <div
+          className={cn(
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors",
+            item.seen ? "bg-success/10" : "bg-accent",
+          )}
+        >
+          <ItemIcon type={item.type} seen={item.seen} />
+        </div>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span
-            className={cn(
-              "text-sm font-medium sm:text-base",
-              item.seen ? "text-text-secondary" : "text-text-primary",
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span
+              className={cn(
+                "text-sm font-medium sm:text-base",
+                item.seen ? "text-text-secondary" : "text-text-primary",
+              )}
+            >
+              {item.title}
+            </span>
+            {item.seen && (
+              <span className="text-xs font-medium text-success">Explorado</span>
             )}
-          >
-            {item.title}
+          </div>
+          <p className="mt-1 text-sm text-text-secondary leading-relaxed">
+            {item.description}
+          </p>
+        </div>
+
+        {item.seen ? (
+          <CheckCircle2
+            aria-hidden="true"
+            className="h-5 w-5 shrink-0 self-center text-success"
+          />
+        ) : expanded ? (
+          <ChevronDown
+            aria-hidden="true"
+            className="h-5 w-5 shrink-0 self-center text-text-secondary"
+          />
+        ) : (
+          <ChevronRight
+            aria-hidden="true"
+            className="h-5 w-5 shrink-0 self-center text-text-secondary"
+          />
+        )}
+      </button>
+
+      {expanded && (
+        <div className="border-t border-border px-4 pb-4 pt-3">
+          <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-medium text-primary">
+            {ITEM_TYPE_LABELS[item.type]}
           </span>
+          <p className="mt-3 text-sm leading-relaxed text-text-secondary">
+            {item.description}
+          </p>
+          {!item.seen && (
+            <Button
+              size="sm"
+              className="mt-4"
+              onClick={() => onMarkSeen(item.id)}
+            >
+              Marcar como revisado
+            </Button>
+          )}
           {item.seen && (
-            <span className="text-xs font-medium text-success">Explorado</span>
+            <p className="mt-3 text-xs font-medium text-success">
+              Ya revisaste este contenido.
+            </p>
           )}
         </div>
-        <p className="mt-1 text-sm text-text-secondary leading-relaxed">
-          {item.description}
-        </p>
-      </div>
-
-      {item.seen ? (
-        <CheckCircle2
-          aria-hidden="true"
-          className="h-5 w-5 shrink-0 self-center text-success"
-        />
-      ) : (
-        <ChevronRight
-          aria-hidden="true"
-          className="h-5 w-5 shrink-0 self-center text-text-secondary"
-        />
       )}
-    </button>
+    </div>
   );
 }
 
@@ -96,9 +143,20 @@ export function OnboardingExploration({
   onComplete,
   onBack,
 }: OnboardingExplorationProps) {
+  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
+
   const totalItems = module.items.length;
   const allExplored = exploredCount === totalItems && totalItems > 0;
   const oneLeft = exploredCount === totalItems - 1 && !allExplored;
+
+  function handleToggle(id: string) {
+    setExpandedItemId((prev) => (prev === id ? null : id));
+  }
+
+  function handleMarkSeen(id: string) {
+    onSeen(id);
+    setExpandedItemId(null);
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -119,7 +177,7 @@ export function OnboardingExploration({
           </p>
         ) : (
           <p className="text-base text-text-secondary">
-            Explora los siguientes contenidos para avanzar.
+            Haz clic en cada contenido para revisarlo y marcarlo como completado.
           </p>
         )}
       </div>
@@ -151,7 +209,12 @@ export function OnboardingExploration({
       <ul className="space-y-3" role="list">
         {module.items.map((item) => (
           <li key={item.id}>
-            <ExplorationCard item={item} onSeen={onSeen} />
+            <ExplorationCard
+              item={item}
+              expanded={expandedItemId === item.id}
+              onToggle={handleToggle}
+              onMarkSeen={handleMarkSeen}
+            />
           </li>
         ))}
       </ul>

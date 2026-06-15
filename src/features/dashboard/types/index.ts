@@ -59,6 +59,7 @@ export interface UpcomingEvent {
   category: EventCategory;
   eventType: string;
   status: EventStatus;
+  description?: string;
   href?: string;
 }
 
