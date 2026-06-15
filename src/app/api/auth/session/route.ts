@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/firebaseAdmin";
 
+export const runtime = "nodejs";
+
 const SESSION_DURATION_MS = 60 * 60 * 24 * 5 * 1000; // 5 días
 
 export async function POST(req: NextRequest) {

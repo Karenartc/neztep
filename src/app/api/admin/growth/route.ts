@@ -5,6 +5,8 @@ import {
   mapAdminRecentUser,
 } from "@/features/admin/lib/admin-analytics";
 
+export const runtime = "nodejs";
+
 export async function GET(req: NextRequest) {
   try {
     const sessionCookie = req.cookies.get("__session")?.value;
