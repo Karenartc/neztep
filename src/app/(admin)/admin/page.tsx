@@ -86,7 +86,7 @@ export default function AdminDashboardPage() {
           title: "Estudiantes activos",
           value: String(stats.totalStudents),
           description: "Registrados en la institución",
-          trend: "",
+          helperText: "Cuenta usuarios con status active y role student.",
         },
         {
           id: "kpi-2",
@@ -94,7 +94,7 @@ export default function AdminDashboardPage() {
           title: "Pasos completados",
           value: String(stats.completedOnboardings),
           description: "Onboarding registrado",
-          trend: "",
+          helperText: "Suma registros userProgress con status completed.",
         },
         {
           id: "kpi-3",
@@ -102,7 +102,7 @@ export default function AdminDashboardPage() {
           title: "Tasa de activación",
           value: `${stats.activationRate}%`,
           description: "Progreso promedio",
-          trend: "",
+          helperText: "Estudiantes con todos los pasos requeridos / estudiantes activos.",
         },
         {
           id: "kpi-4",
@@ -110,7 +110,7 @@ export default function AdminDashboardPage() {
           title: "FAQs activas",
           value: String(stats.totalFaqs),
           description: "Disponibles en NezBot",
-          trend: "",
+          helperText: "Cuenta preguntas en faqChatbot con isActive true.",
         },
       ]
     : null;
@@ -130,9 +130,9 @@ export default function AdminDashboardPage() {
             <KpiCard
               key={kpi.id}
               description={kpi.description}
+              helperText={kpi.helperText}
               icon={kpi.icon}
               title={kpi.title}
-              trend={kpi.trend}
               value={kpi.value}
             />
           ))
