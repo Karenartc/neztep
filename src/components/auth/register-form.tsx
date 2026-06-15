@@ -1,15 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Mail } from "lucide-react";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth } from "@/lib/firebaseClient";
+import { authClient } from "@/features/auth/services/auth-client";
 import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { PrivacyPolicyDialog, TermsDialog } from "@/components/legal/legal-dialogs";
-import { institutions } from "@/lib/mock/institutions";
 import {
   validateEmail,
   validateFullName,
@@ -68,19 +71,70 @@ const ALL_TOUCHED: TouchedFields = {
   campus: true,
 };
 
+interface SelectOption {
+  value: string;
+  label: string;
+}
+
 export function RegisterForm() {
+  const router = useRouter();
   const [draft, setDraft] = useState<RegistrationDraft>(INITIAL_DRAFT);
   const [touched, setTouched] = useState<TouchedFields>(INITIAL_TOUCHED);
+  const [isLoading, setIsLoading] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
-  const selectedInstitution = institutions.find(
-    (inst) => inst.institutionId === draft.institutionId,
-  );
-  const campusOptions = toOptions(selectedInstitution?.campuses ?? []);
-  const careerOptions = toOptions(selectedInstitution?.careers ?? []);
-  const institutionOptions = institutions.map((inst) => ({
-    value: inst.institutionId,
-    label: inst.name,
-  }));
+  const [institutionOptions, setInstitutionOptions] = useState<SelectOption[]>([]);
+  const [careerOptions, setCareerOptions] = useState<SelectOption[]>([]);
+  const [campusOptions, setCampusOptions] = useState<SelectOption[]>([]);
+  const [isLoadingInstitutions, setIsLoadingInstitutions] = useState(false);
+  const [isLoadingCareers, setIsLoadingCareers] = useState(false);
+  const [isLoadingCampuses, setIsLoadingCampuses] = useState(false);
+
+  useEffect(() => {
+    setIsLoadingInstitutions(true);
+    fetch("/api/institutions")
+      .then((r) => r.json())
+      .then((data) => {
+        const opts: SelectOption[] = (data.institutions ?? []).map(
+          (inst: { id: string; name: string }) => ({ value: inst.id, label: inst.name })
+        );
+        setInstitutionOptions(opts);
+      })
+      .catch(() => setInstitutionOptions([]))
+      .finally(() => setIsLoadingInstitutions(false));
+  }, []);
+
+  useEffect(() => {
+    if (!draft.institutionId) {
+      setCareerOptions([]);
+      setCampusOptions([]);
+      return;
+    }
+
+    setIsLoadingCareers(true);
+    fetch(`/api/institutions/${draft.institutionId}/careers`)
+      .then((r) => r.json())
+      .then((data) => {
+        const opts: SelectOption[] = (data.careers ?? []).map(
+          (c: { id: string; name: string }) => ({ value: c.name, label: c.name })
+        );
+        setCareerOptions(opts);
+      })
+      .catch(() => setCareerOptions([]))
+      .finally(() => setIsLoadingCareers(false));
+
+    setIsLoadingCampuses(true);
+    fetch(`/api/institutions/${draft.institutionId}/campuses`)
+      .then((r) => r.json())
+      .then((data) => {
+        const opts: SelectOption[] = (data.campuses ?? []).map(
+          (c: { id: string; name: string }) => ({ value: c.name, label: c.name })
+        );
+        setCampusOptions(opts);
+      })
+      .catch(() => setCampusOptions([]))
+      .finally(() => setIsLoadingCampuses(false));
+  }, [draft.institutionId]);
 
   const hasInstitution = Boolean(draft.institutionId);
 
@@ -125,11 +179,46 @@ export function RegisterForm() {
     });
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(ALL_TOUCHED);
     if (!canSubmit) return;
-    // TODO: call registration API
+
+    setIsLoading(true);
+    setServerError(null);
+
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: draft.fullName,
+          email: draft.email,
+          password: draft.password,
+          institutionId: draft.institutionId,
+          career: draft.career,
+          campus: draft.campus,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setServerError(data.error || "Error al crear la cuenta.");
+        return;
+      }
+
+      // Auto-login y creación de cookie de sesión
+      const userCredential = await signInWithEmailAndPassword(auth, draft.email, draft.password);
+      const idToken = await userCredential.user.getIdToken();
+      await authClient.createSession(idToken);
+
+      router.push("/onboarding");
+    } catch {
+      setServerError("Error de conexión. Intenta nuevamente.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -189,12 +278,13 @@ export function RegisterForm() {
 
       <FormField error={errors.institutionId} id="institutionId" label="Institución">
         <Select
+          disabled={isLoadingInstitutions}
           error={Boolean(errors.institutionId)}
           id="institutionId"
           onBlur={() => touch("institutionId")}
           onChange={(e) => updateField("institutionId", e.target.value)}
           options={institutionOptions}
-          placeholder="Selecciona tu institución"
+          placeholder={isLoadingInstitutions ? "Cargando instituciones..." : "Selecciona tu institución"}
           value={draft.institutionId}
         />
       </FormField>
@@ -202,25 +292,25 @@ export function RegisterForm() {
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField error={errors.career} id="career" label="Carrera">
           <Select
-            disabled={!draft.institutionId}
+            disabled={!draft.institutionId || isLoadingCareers}
             error={Boolean(errors.career)}
             id="career"
             onBlur={() => touch("career")}
             onChange={(e) => updateField("career", e.target.value)}
             options={careerOptions}
-            placeholder="Selecciona tu carrera"
+            placeholder={isLoadingCareers ? "Cargando carreras..." : "Selecciona tu carrera"}
             value={draft.career}
           />
         </FormField>
         <FormField error={errors.campus} id="campus" label="Sede / Campus">
           <Select
-            disabled={!draft.institutionId}
+            disabled={!draft.institutionId || isLoadingCampuses}
             error={Boolean(errors.campus)}
             id="campus"
             onBlur={() => touch("campus")}
             onChange={(e) => updateField("campus", e.target.value)}
             options={campusOptions}
-            placeholder="Selecciona tu sede"
+            placeholder={isLoadingCampuses ? "Cargando sedes..." : "Selecciona tu sede"}
             value={draft.campus}
           />
         </FormField>
@@ -263,8 +353,11 @@ export function RegisterForm() {
         </span>
       </label>
 
-      <Button className="w-full" disabled={!canSubmit} type="submit">
-        Crear cuenta
+      {serverError && (
+        <p className="text-sm text-destructive">{serverError}</p>
+      )}
+      <Button className="w-full" disabled={!canSubmit || isLoading} type="submit">
+        {isLoading ? "Creando cuenta..." : "Crear cuenta"}
       </Button>
 
       <p className="text-center text-sm text-text-secondary">
@@ -275,8 +368,4 @@ export function RegisterForm() {
       </p>
     </form>
   );
-}
-
-function toOptions(values: string[]) {
-  return values.map((v) => ({ value: v, label: v }));
 }

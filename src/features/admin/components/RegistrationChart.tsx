@@ -1,138 +1,82 @@
-import { ChevronDown } from "lucide-react";
+import { BarChart2, ChevronDown } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { AdminGrowthPoint } from "../types";
 
-// Static chart geometry — all coordinates are pre-computed for the 580×290 viewBox.
-// Plot area: x ∈ [50, 570], y ∈ [15, 240].  MAX_Y = 1500.
-//   xScale(i) = 50 + i * 104    (6 points, step = 520/5)
-//   yScale(v) = 240 − (v/1500) * 225
-
-const MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun"] as const;
-const VALUES = [850, 920, 1015, 1120, 1210, 1248] as const;
-const DISPLAY = ["850", "920", "1.015", "1.120", "1.210", "1.248"] as const;
-const Y_TICKS = [1500, 1250, 1000, 750, 500, 250, 0] as const;
-
-const PLOT = { x1: 50, x2: 570, y1: 15, y2: 240 } as const;
-const PLOT_W = PLOT.x2 - PLOT.x1; // 520
-const PLOT_H = PLOT.y2 - PLOT.y1; // 225
-const MAX_Y = 1500;
-
-function xAt(i: number) {
-  return PLOT.x1 + (i / (VALUES.length - 1)) * PLOT_W;
-}
-function yAt(v: number) {
-  return PLOT.y2 - (v / MAX_Y) * PLOT_H;
-}
-function fmtTick(v: number): string {
-  if (v === 0) return "0";
-  if (v >= 1000) {
-    return `${Math.floor(v / 1000)}.${String(v % 1000).padStart(3, "0")}`;
-  }
-  return String(v);
+interface RegistrationChartProps {
+  data: AdminGrowthPoint[];
+  isLoading: boolean;
+  error: boolean;
 }
 
-const pts = VALUES.map((v, i) => ({ x: xAt(i), y: yAt(v), label: DISPLAY[i], month: MONTHS[i] }));
-const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y.toFixed(1)}`).join(" ");
-const areaPath = `${linePath} L${PLOT.x2},${PLOT.y2} L${PLOT.x1},${PLOT.y2} Z`;
+export function RegistrationChart({
+  data,
+  isLoading,
+  error,
+}: RegistrationChartProps) {
+  const maxValue = data.reduce((current, item) => Math.max(current, item.value), 0);
 
-export function RegistrationChart() {
   return (
     <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-      {/* Header */}
       <div className="mb-5 flex items-center justify-between">
         <h2 className="text-base font-semibold text-[#0F172A]">
           Crecimiento de registros de estudiantes
         </h2>
         <div className="flex cursor-default items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-3 py-1.5 text-sm text-[#64748B]">
-          Últimos 6 meses
+          Ultimos 6 meses
           <ChevronDown aria-hidden="true" className="h-4 w-4" />
         </div>
       </div>
 
-      {/* SVG Chart */}
-      <svg
-        aria-label="Gráfico de crecimiento de registros de estudiantes"
-        className="w-full"
-        preserveAspectRatio="xMidYMid meet"
-        role="img"
-        viewBox="0 0 580 290"
-      >
-        <defs>
-          <linearGradient id="admin-area-fill" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#6D4AFF" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#6D4AFF" stopOpacity="0" />
-          </linearGradient>
-        </defs>
+      {isLoading ? (
+        <div className="flex h-[272px] items-end gap-4">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className="flex flex-1 flex-col items-center gap-3">
+              <Skeleton className="h-4 w-8 bg-[#E2E8F0]" />
+              <Skeleton className="h-44 w-full rounded-t-xl bg-[#E2E8F0]" />
+              <Skeleton className="h-4 w-10 bg-[#E2E8F0]" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-center gap-2 py-16 text-center">
+          <BarChart2 aria-hidden="true" className="h-10 w-10 text-[#94A3B8]" />
+          <p className="text-sm font-medium text-[#0F172A]">No se pudo cargar el grafico</p>
+          <p className="text-xs text-[#64748B]">
+            Intenta recargar la pagina para consultar los registros reales.
+          </p>
+        </div>
+      ) : data.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-16 text-center">
+          <BarChart2 aria-hidden="true" className="h-10 w-10 text-[#94A3B8]" />
+          <p className="text-sm font-medium text-[#0F172A]">Grafico no disponible</p>
+          <p className="text-xs text-[#64748B]">
+            No hay fechas de registro suficientes para construir el crecimiento.
+          </p>
+        </div>
+      ) : (
+        <div className="flex h-[272px] items-end gap-4 pt-2">
+          {data.map((item) => {
+            const height =
+              item.value > 0 && maxValue > 0
+                ? `${Math.max((item.value / maxValue) * 100, 12)}%`
+                : "2px";
 
-        {/* Horizontal grid lines + Y-axis labels */}
-        {Y_TICKS.map((v) => {
-          const y = yAt(v);
-          return (
-            <g key={v}>
-              <line
-                stroke="#E5E7EB"
-                strokeWidth="1"
-                x1={PLOT.x1}
-                x2={PLOT.x2}
-                y1={y}
-                y2={y}
-              />
-              <text
-                fill="#64748B"
-                fontSize="11"
-                textAnchor="end"
-                x={PLOT.x1 - 6}
-                y={y + 4}
-              >
-                {fmtTick(v)}
-              </text>
-            </g>
-          );
-        })}
-
-        {/* Area fill */}
-        <path d={areaPath} fill="url(#admin-area-fill)" />
-
-        {/* Line */}
-        <path
-          d={linePath}
-          fill="none"
-          stroke="#6D4AFF"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth="2.5"
-        />
-
-        {/* Data points, value labels, and month labels */}
-        {pts.map((pt) => (
-          <g key={pt.month}>
-            <circle cx={pt.x} cy={pt.y} fill="#6D4AFF" r="4" />
-            <text
-              fill="#0F172A"
-              fontSize="11"
-              fontWeight="500"
-              textAnchor="middle"
-              x={pt.x}
-              y={pt.y - 10}
-            >
-              {pt.label}
-            </text>
-            <text
-              fill="#64748B"
-              fontSize="11"
-              textAnchor="middle"
-              x={pt.x}
-              y={PLOT.y2 + 22}
-            >
-              {pt.month}
-            </text>
-          </g>
-        ))}
-      </svg>
-
-      {/* Legend */}
-      <div className="mt-1 flex items-center justify-center gap-2">
-        <div className="h-px w-5 rounded bg-[#6D4AFF]" />
-        <span className="text-xs text-[#64748B]">Estudiantes registrados</span>
-      </div>
+            return (
+              <div key={item.month} className="flex flex-1 flex-col items-center gap-3">
+                <span className="text-sm font-medium text-[#0F172A]">{item.value}</span>
+                <div className="flex h-44 w-full items-end rounded-t-xl bg-[#E2E8F0]">
+                  <div
+                    aria-label={`${item.month}: ${item.value} registros`}
+                    className="w-full rounded-t-xl bg-[#0F172A]"
+                    style={{ height }}
+                  />
+                </div>
+                <span className="text-xs text-[#64748B]">{item.month}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

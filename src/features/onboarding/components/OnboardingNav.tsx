@@ -8,6 +8,7 @@ interface OnboardingNavProps {
   modules: OnboardingModule[];
   completedCount: number;
   currentModuleIndex: number;
+  onSelectModule?: (moduleId: string) => void;
   mobile?: boolean;
   onClose?: () => void;
 }
@@ -16,6 +17,7 @@ export function OnboardingNav({
   modules,
   completedCount,
   currentModuleIndex,
+  onSelectModule,
   mobile = false,
   onClose,
 }: OnboardingNavProps) {
@@ -99,17 +101,21 @@ export function OnboardingNav({
         <ul className="space-y-0.5" role="list">
           {modules.map((mod, index) => {
             const isCompleted = mod.status === "completed";
-            const isCurrent =
-              index === currentModuleIndex && mod.status !== "completed";
+            const isCurrent = index === currentModuleIndex;
             const isLocked = mod.status === "locked";
 
             return (
               <li key={mod.id}>
-                <div
+                <button
+                  type="button"
+                  onClick={() => onSelectModule?.(mod.id)}
+                  disabled={isLocked}
                   className={cn(
-                    "flex h-9 items-center gap-3 rounded-md px-2 text-sm transition-colors",
+                    "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-sm transition-colors",
                     isCurrent && "bg-accent",
                     !isCurrent && !isCompleted && "opacity-60",
+                    !isLocked && "hover:bg-muted/70",
+                    isLocked && "cursor-not-allowed",
                   )}
                 >
                   {isCompleted ? (
@@ -142,7 +148,7 @@ export function OnboardingNav({
                   >
                     {mod.title}
                   </span>
-                </div>
+                </button>
               </li>
             );
           })}

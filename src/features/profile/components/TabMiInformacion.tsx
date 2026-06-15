@@ -34,10 +34,13 @@ function InfoField({ icon, label, value }: InfoFieldProps) {
 }
 
 export function TabMiInformacion({ profile }: TabMiInformacionProps) {
-  const firstLoginDate = new Date(profile.firstLogin).toLocaleDateString(
-    "es-CL",
-    { day: "numeric", month: "long", year: "numeric" },
-  );
+  const firstLoginDate = profile.firstLogin
+    ? new Date(profile.firstLogin).toLocaleDateString("es-CL", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : "No disponible";
 
   return (
     <Card>

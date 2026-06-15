@@ -7,11 +7,11 @@ interface ResourceCardProps {
 }
 
 export function ResourceCard({ item }: ResourceCardProps) {
-  return (
-    <Link
-      href={item.href}
-      className="group flex items-start gap-4 rounded-xl border border-border bg-surface p-4 transition-all hover:border-primary/30 hover:shadow-soft"
-    >
+  const isExternal = item.href.startsWith("http");
+  const isRealUrl = item.href !== "#" && (isExternal || item.href.startsWith("/"));
+
+  const inner = (
+    <>
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent transition-colors group-hover:bg-primary/10">
         <item.Icon aria-hidden="true" className="h-5 w-5 text-primary" />
       </div>
@@ -27,6 +27,24 @@ export function ResourceCard({ item }: ResourceCardProps) {
         aria-hidden="true"
         className="mt-0.5 h-4 w-4 shrink-0 self-start text-text-secondary opacity-0 transition-opacity group-hover:opacity-100"
       />
-    </Link>
+    </>
   );
+
+  const className =
+    "group flex items-start gap-4 rounded-xl border border-border bg-surface p-4 transition-all hover:border-primary/30 hover:shadow-soft";
+
+  if (isRealUrl) {
+    return (
+      <Link
+        href={item.href}
+        className={className}
+        target={isExternal ? "_blank" : undefined}
+        rel={isExternal ? "noopener noreferrer" : undefined}
+      >
+        {inner}
+      </Link>
+    );
+  }
+
+  return <div className={className}>{inner}</div>;
 }

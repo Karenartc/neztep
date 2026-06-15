@@ -40,40 +40,48 @@ export function PendingTasksCard({ tasks }: PendingTasksCardProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <ul className="space-y-1" role="list">
-          {tasks.map((task) => (
-            <li key={task.id}>
-              <Link
-                className="flex items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-muted"
-                href={task.href ?? "#"}
-              >
-                <TaskIcon status={task.status} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p
-                      className={cn(
-                        "truncate text-sm font-medium",
-                        task.status === "completed"
-                          ? "text-text-secondary line-through"
-                          : "text-text-primary",
+        {tasks.length === 0 ? (
+          <div className="flex flex-col items-center gap-1 py-6 text-center">
+            <CheckCircle2 aria-hidden="true" className="h-8 w-8 text-success" />
+            <p className="text-sm font-medium text-text-primary">¡Todo al día!</p>
+            <p className="text-xs text-text-secondary">No tienes pasos pendientes por completar.</p>
+          </div>
+        ) : (
+          <ul className="space-y-1" role="list">
+            {tasks.map((task) => (
+              <li key={task.id}>
+                <Link
+                  className="flex items-center gap-3 rounded-md px-3 py-2 transition-colors hover:bg-muted"
+                  href={task.href ?? "#"}
+                >
+                  <TaskIcon status={task.status} />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p
+                        className={cn(
+                          "truncate text-sm font-medium",
+                          task.status === "completed"
+                            ? "text-text-secondary line-through"
+                            : "text-text-primary",
+                        )}
+                      >
+                        {task.title}
+                      </p>
+                      {task.priority === "high" && task.status !== "completed" && (
+                        <Badge tone="error">Urgente</Badge>
                       )}
-                    >
-                      {task.title}
-                    </p>
-                    {task.priority === "high" && task.status !== "completed" && (
-                      <Badge tone="error">Urgente</Badge>
-                    )}
+                    </div>
+                    <p className="text-xs text-text-secondary">{task.category}</p>
                   </div>
-                  <p className="text-xs text-text-secondary">{task.category}</p>
-                </div>
-                <ChevronRight
-                  aria-hidden="true"
-                  className="h-4 w-4 shrink-0 text-text-secondary"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0 text-text-secondary"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </CardContent>
     </Card>
   );

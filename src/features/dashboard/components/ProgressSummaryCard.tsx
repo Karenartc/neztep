@@ -47,7 +47,9 @@ export function ProgressSummaryCard({ student }: ProgressSummaryCardProps) {
           />
         </div>
         <p className="mt-2 text-sm opacity-80">
-          Paso {completedSteps} de {totalSteps} completado
+          {totalSteps === 0
+            ? "Aún no hay pasos configurados"
+            : `Paso ${completedSteps} de ${totalSteps} completado`}
         </p>
       </div>
 

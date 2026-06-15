@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Menu } from "lucide-react";
 import { useOnboardingFlow } from "@/features/onboarding/hooks/use-onboarding-flow";
@@ -11,8 +12,10 @@ import { OnboardingExploration } from "@/features/onboarding/components/Onboardi
 import { OnboardingCompletion } from "@/features/onboarding/components/OnboardingCompletion";
 import { NextModuleUnlocked } from "@/features/onboarding/components/NextModuleUnlocked";
 import { OnboardingProgressSummary } from "@/features/onboarding/components/OnboardingProgressSummary";
+import { onboardingClient } from "@/features/onboarding/services/onboarding-client";
 
 export default function OnboardingPage() {
+  const router = useRouter();
   const {
     state,
     currentModule,
@@ -23,13 +26,34 @@ export default function OnboardingPage() {
     startJourney,
     startModule,
     markSeen,
-    completeModule,
+    completeModule: completeModuleBase,
     continueToNext,
     startNextModule,
     goBackToIntro,
+    selectModule,
   } = useOnboardingFlow();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  // Redirect to dashboard when all modules are done
+  useEffect(() => {
+    if (state.view === "summary") {
+      router.push("/dashboard");
+    }
+  }, [state.view, router]);
+
+  const completeModule = useCallback(async () => {
+    try {
+      if (currentModule) {
+        const { toFirestoreId } = await import("@/features/onboarding/data/id-mapping");
+        await onboardingClient.markStepCompleted(toFirestoreId(currentModule.id));
+      }
+
+      completeModuleBase();
+    } catch (error) {
+      console.error("[onboarding completeModule]", error);
+    }
+  }, [currentModule, completeModuleBase]);
 
   const { view, modules } = state;
 
@@ -40,6 +64,7 @@ export default function OnboardingPage() {
         modules={modules}
         completedCount={completedCount}
         currentModuleIndex={state.currentModuleIndex}
+        onSelectModule={selectModule}
       />
 
       {/* Mobile: slide-in nav overlay */}
@@ -55,6 +80,10 @@ export default function OnboardingPage() {
               modules={modules}
               completedCount={completedCount}
               currentModuleIndex={state.currentModuleIndex}
+              onSelectModule={(moduleId) => {
+                selectModule(moduleId);
+                setMobileNavOpen(false);
+              }}
               mobile
               onClose={() => setMobileNavOpen(false)}
             />

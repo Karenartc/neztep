@@ -1,19 +1,25 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { auth, db } from "@/lib/firebaseAdmin";
 
-/**
- * BFF stub for /api/campus.
- *
- * Future flow:
- *   features/campus/services/campus-client.ts
- *   → GET /api/campus  (this file)
- *   → Firebase Admin SDK → Firestore (collection: campus_buildings)
- *
- * Planned endpoints:
- *   GET /api/campus   — list campus buildings filtered by institutionId (from session)
- */
-export async function GET() {
-  return NextResponse.json(
-    { error: "Not implemented — pending Firestore integration" },
-    { status: 501 },
-  );
+export async function GET(req: NextRequest) {
+  try {
+    const sessionCookie = req.cookies.get("__session")?.value;
+    if (!sessionCookie) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
+
+    const decoded = await auth.verifySessionCookie(sessionCookie, true);
+    const institutionId = decoded.institutionId as string;
+    if (!institutionId) return NextResponse.json({ error: "Sin institución." }, { status: 401 });
+
+    const snap = await db
+      .collection("institutions").doc(institutionId)
+      .collection("pointsOfInterest")
+      .where("isActive", "==", true)
+      .get();
+
+    const points = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return NextResponse.json({ points });
+  } catch (error) {
+    console.error("[campus GET]", error);
+    return NextResponse.json({ error: "Error interno." }, { status: 500 });
+  }
 }

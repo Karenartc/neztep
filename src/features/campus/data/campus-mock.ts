@@ -1,11 +1,10 @@
 import type {
   BuildingDetail,
   FilterChip,
-  PointCategory,
   PointOfInterest,
 } from "../types";
 
-/** Category filter chips — integrated into the map, not a separate module. */
+/** Category filter chips — static UI config, not institutional data. */
 export const FILTER_CHIPS: FilterChip[] = [
   { id: "fc-1", label: "Servicios", category: "services" },
   { id: "fc-2", label: "Aulas", category: "classrooms" },
@@ -14,18 +13,6 @@ export const FILTER_CHIPS: FilterChip[] = [
   { id: "fc-5", label: "Impresión", category: "printing" },
   { id: "fc-6", label: "Estacionamientos", category: "parking" },
 ];
-
-/**
- * View-layer mapping from pointId → filter categories.
- * Keeps the domain model (PointOfInterest) unchanged while enabling UI filtering.
- */
-export const POINT_FILTER_CATEGORIES: Record<string, PointCategory[]> = {
-  "poi-edcentral": ["services", "printing"],
-  "poi-biblioteca": ["classrooms"],
-  "poi-laboratorios": ["classrooms"],
-  "poi-patio": ["food"],
-  "poi-bienestar": ["health"],
-};
 
 export const MOCK_POINTS_OF_INTEREST: PointOfInterest[] = [
   {
