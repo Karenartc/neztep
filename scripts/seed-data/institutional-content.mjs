@@ -8,7 +8,7 @@ export const institutionalContent = [
     description: "Fechas clave del año académico: inicio de semestres, períodos de exámenes, receso de invierno y feriados institucionales.",
     category: "academico",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/calendario-academico",
+    url: "/demo-resource/calendario-academico",
     isActive: true,
   },
   {
@@ -18,7 +18,7 @@ export const institutionalContent = [
     description: "Normativa que rige la vida académica y disciplinaria de todos los estudiantes de la universidad.",
     category: "reglamentos",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/reglamento-estudiante",
+    url: "/demo-resource/reglamento-estudiantil",
     isActive: true,
   },
   {
@@ -28,7 +28,7 @@ export const institutionalContent = [
     description: "Accede a tus notas, horarios, inscripción de ramos y solicitudes de documentos oficiales.",
     category: "digital",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/portal-estudiante",
+    url: "/demo-resource/portal-estudiante",
     isActive: true,
   },
   {
@@ -38,7 +38,7 @@ export const institutionalContent = [
     description: "Paso a paso para activar tu correo @umv.demo.cl y acceder a Microsoft 365.",
     category: "digital",
     contentType: "guia",
-    url: "https://demo.neztep.cl/umv/activar-correo",
+    url: "/demo-resource/correo-institucional",
     isActive: true,
   },
   {
@@ -48,7 +48,7 @@ export const institutionalContent = [
     description: "Instrucciones y fechas para inscribir o eliminar ramos en el portal académico cada semestre.",
     category: "academico",
     contentType: "guia",
-    url: "https://demo.neztep.cl/umv/inscripcion-ramos",
+    url: "/demo-resource/inscripcion-asignaturas",
     isActive: true,
   },
   {
@@ -58,7 +58,7 @@ export const institutionalContent = [
     description: "Acceso a bases de datos, revistas científicas, libros digitales y repositorio institucional.",
     category: "academico",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/biblioteca-digital",
+    url: "/demo-resource/biblioteca-digital",
     isActive: true,
   },
   {
@@ -68,7 +68,7 @@ export const institutionalContent = [
     description: "Información sobre becas internas, crédito con aval del estado (CAE), FSCU y convenios de financiamiento disponibles.",
     category: "beneficios",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/becas-beneficios",
+    url: "/demo-resource/becas-beneficios",
     isActive: true,
   },
   {
@@ -78,7 +78,7 @@ export const institutionalContent = [
     description: "Cómo tramitar tu TNE para obtener descuentos en transporte y comercios adheridos.",
     category: "beneficios",
     contentType: "guia",
-    url: "https://demo.neztep.cl/umv/tne",
+    url: "/demo-resource/tne-credencial",
     isActive: true,
   },
   {
@@ -88,7 +88,7 @@ export const institutionalContent = [
     description: "Solicita certificados de alumno regular, concentración de notas, situación académica y más.",
     category: "servicios",
     contentType: "guia",
-    url: "https://demo.neztep.cl/umv/certificados",
+    url: "/demo-resource/certificados",
     isActive: true,
   },
   {
@@ -98,7 +98,7 @@ export const institutionalContent = [
     description: "Conoce los programas de bienestar: salud, apoyo económico, orientación académica y actividades recreativas.",
     category: "bienestar",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/bienestar-estudiantil",
+    url: "/demo-resource/bienestar-estudiantil",
     isActive: true,
   },
   {
@@ -108,7 +108,7 @@ export const institutionalContent = [
     description: "Atención psicológica gratuita, talleres de manejo del estrés y orientación personal para estudiantes.",
     category: "bienestar",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/apoyo-psicologico",
+    url: "/demo-resource/apoyo-psicologico",
     isActive: true,
   },
   {
@@ -118,7 +118,7 @@ export const institutionalContent = [
     description: "Apoyo entre pares: tutores estudiantiles en matemáticas, lenguaje, inglés y ciencias básicas.",
     category: "apoyo",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/tutorias",
+    url: "/demo-resource/tutorias",
     isActive: true,
   },
   {
@@ -128,7 +128,7 @@ export const institutionalContent = [
     description: "Consulta el menú semanal, horarios de atención y beneficios de alimentación para estudiantes becados.",
     category: "campus",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/casino",
+    url: "/demo-resource/casino",
     isActive: true,
   },
   {
@@ -138,7 +138,7 @@ export const institutionalContent = [
     description: "Soporte técnico para equipos, redes, plataformas digitales y cuentas institucionales.",
     category: "digital",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/mesa-ayuda-ti",
+    url: "/demo-resource/mesa-ayuda-ti",
     isActive: true,
   },
   {
@@ -148,7 +148,7 @@ export const institutionalContent = [
     description: "Consultas sobre matrícula, cambios de carrera, convalidaciones y retiros.",
     category: "servicios",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/registro-academico",
+    url: "/demo-resource/registro-academico",
     isActive: true,
   },
   {
@@ -158,7 +158,7 @@ export const institutionalContent = [
     description: "Procedimientos ante sismos, incendios y otras emergencias. Rutas de evacuación por edificio.",
     category: "campus",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/plan-emergencias",
+    url: "/demo-resource/emergencia-campus",
     isActive: true,
   },
   {
@@ -168,7 +168,7 @@ export const institutionalContent = [
     description: "Agrupaciones estudiantiles, centros de alumnos, actividades culturales y deportivas disponibles.",
     category: "campus",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/vida-universitaria",
+    url: "/demo-resource/vida-universitaria",
     isActive: true,
   },
   {
@@ -178,7 +178,7 @@ export const institutionalContent = [
     description: "Programa completo de la semana de inducción: recorridos, charlas, ferias y actividades de integración.",
     category: "academico",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/induccion",
+    url: "/demo-resource/induccion",
     isActive: true,
   },
   {
@@ -188,7 +188,7 @@ export const institutionalContent = [
     description: "Normas de uso, horarios de disponibilidad y procedimientos de reserva de laboratorios de computación y ciencias.",
     category: "reglamentos",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/reglamento-laboratorios",
+    url: "/demo-resource/reglamento-laboratorios",
     isActive: true,
   },
   {
@@ -198,7 +198,7 @@ export const institutionalContent = [
     description: "Servicio de enfermería, atención de primeros auxilios y programas de salud preventiva en el campus.",
     category: "bienestar",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/salud-estudiantil",
+    url: "/demo-resource/salud-estudiantil",
     isActive: true,
   },
   {
@@ -208,7 +208,7 @@ export const institutionalContent = [
     description: "Canchas deportivas, talleres de actividad física y equipos representativos de la universidad.",
     category: "campus",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/deportes",
+    url: "/demo-resource/deportes",
     isActive: true,
   },
   {
@@ -218,7 +218,7 @@ export const institutionalContent = [
     description: "Programas de apoyo a proyectos estudiantiles, talleres de emprendimiento y red de mentores.",
     category: "academico",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/innovacion-emprendimiento",
+    url: "/demo-resource/innovacion-emprendimiento",
     isActive: true,
   },
   {
@@ -228,7 +228,7 @@ export const institutionalContent = [
     description: "Prácticas profesionales, voluntariado, proyectos comunitarios y empleabilidad.",
     category: "servicios",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/vinculacion",
+    url: "/demo-resource/vinculacion",
     isActive: true,
   },
   {
@@ -238,7 +238,7 @@ export const institutionalContent = [
     description: "Ubicación de los centros de fotocopiado, precios y modalidad de pago disponibles para estudiantes.",
     category: "campus",
     contentType: "guia",
-    url: "https://demo.neztep.cl/umv/fotocopias",
+    url: "/demo-resource/fotocopias",
     isActive: true,
   },
   {
@@ -248,7 +248,7 @@ export const institutionalContent = [
     description: "Fondos para situaciones imprevistas: pérdida de empleo familiar, gastos médicos u otras emergencias.",
     category: "beneficios",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/fondos-solidarios",
+    url: "/demo-resource/fondos-solidarios",
     isActive: true,
   },
   {
@@ -258,7 +258,7 @@ export const institutionalContent = [
     description: "Cómo llegar a cada sede en metro, Transantiago y bicicleta. Ciclovías y estacionamientos disponibles.",
     category: "campus",
     contentType: "guia",
-    url: "https://demo.neztep.cl/umv/transporte",
+    url: "/demo-resource/transporte",
     isActive: true,
   },
   {
@@ -268,7 +268,7 @@ export const institutionalContent = [
     description: "Accede a tus cursos, materiales, tareas y foros a través de la plataforma de aprendizaje virtual.",
     category: "digital",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/lms",
+    url: "/demo-resource/lms",
     isActive: true,
   },
   {
@@ -278,7 +278,7 @@ export const institutionalContent = [
     description: "Refuerzo en comprensión lectora, redacción académica e inglés para estudiantes de todos los niveles.",
     category: "apoyo",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/tutorias-idiomas",
+    url: "/demo-resource/tutorias-idiomas",
     isActive: true,
   },
   {
@@ -288,7 +288,7 @@ export const institutionalContent = [
     description: "Información sobre el beneficio de casino JUNAEB, requisitos y cómo hacer válido el beneficio.",
     category: "beneficios",
     contentType: "guia",
-    url: "https://demo.neztep.cl/umv/beneficio-alimentacion",
+    url: "/demo-resource/beneficio-alimentacion",
     isActive: true,
   },
   {
@@ -298,7 +298,7 @@ export const institutionalContent = [
     description: "Programas de intercambio, doble titulación y pasantías en universidades extranjeras asociadas.",
     category: "academico",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/movilidad-internacional",
+    url: "/demo-resource/movilidad-internacional",
     isActive: true,
   },
   {
@@ -308,7 +308,7 @@ export const institutionalContent = [
     description: "Datos de contacto de la dirección de tu carrera, horarios de atención y consultas académicas.",
     category: "servicios",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/direcciones-carrera",
+    url: "/demo-resource/direcciones-carrera",
     isActive: true,
   },
   {
@@ -318,7 +318,7 @@ export const institutionalContent = [
     description: "Protocolos de seguridad, contactos de vigilancia y procedimientos ante situaciones de riesgo.",
     category: "campus",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/seguridad-campus",
+    url: "/demo-resource/seguridad-campus",
     isActive: true,
   },
   {
@@ -328,7 +328,7 @@ export const institutionalContent = [
     description: "Normas de convivencia, integridad académica y uso responsable de recursos institucionales.",
     category: "reglamentos",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/buenas-practicas",
+    url: "/demo-resource/buenas-practicas",
     isActive: true,
   },
   {
@@ -338,7 +338,7 @@ export const institutionalContent = [
     description: "Lista de centros de alumnos por facultad, federación estudiantil y cómo participar en la vida estudiantil.",
     category: "campus",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/umv/centros-alumnos",
+    url: "/demo-resource/centros-alumnos",
     isActive: true,
   },
   {
@@ -348,7 +348,7 @@ export const institutionalContent = [
     description: "Cómo la universidad recopila, usa y protege tus datos personales de acuerdo a la Ley 19.628.",
     category: "reglamentos",
     contentType: "documento",
-    url: "https://demo.neztep.cl/umv/privacidad",
+    url: "/demo-resource/privacidad",
     isActive: true,
   },
 
@@ -360,7 +360,7 @@ export const institutionalContent = [
     description: "Accede a tus cursos, notas y documentos en el campus virtual.",
     category: "digital",
     contentType: "enlace",
-    url: "https://demo.neztep.cl/ipad/portal",
+    url: "/demo-resource/portal-estudiante",
     isActive: true,
   },
   {
@@ -370,7 +370,7 @@ export const institutionalContent = [
     description: "Información sobre becas, crédito y beneficios para estudiantes del instituto.",
     category: "beneficios",
     contentType: "documento",
-    url: "https://demo.neztep.cl/ipad/becas",
+    url: "/demo-resource/becas-beneficios",
     isActive: true,
   },
 
@@ -382,7 +382,7 @@ export const institutionalContent = [
     description: "Normativa académica y de convivencia para estudiantes del CFT.",
     category: "reglamentos",
     contentType: "documento",
-    url: "https://demo.neztep.cl/cftnb/reglamento",
+    url: "/demo-resource/reglamento-estudiantil",
     isActive: true,
   },
   {
@@ -392,7 +392,7 @@ export const institutionalContent = [
     description: "Fechas de inicio, exámenes y actividades del año lectivo.",
     category: "academico",
     contentType: "documento",
-    url: "https://demo.neztep.cl/cftnb/calendario",
+    url: "/demo-resource/calendario-academico",
     isActive: true,
   },
 ];

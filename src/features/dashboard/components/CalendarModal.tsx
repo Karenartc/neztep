@@ -17,11 +17,6 @@ const MONTH_NAMES = [
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ];
 
-const MONTH_ABBREVS: Record<string, number> = {
-  Ene: 0, Feb: 1, Mar: 2, Abr: 3, May: 4, Jun: 5,
-  Jul: 6, Ago: 7, Sep: 8, Oct: 9, Nov: 10, Dic: 11,
-};
-
 const DAY_LABELS = ["L", "M", "X", "J", "V", "S", "D"];
 
 function buildCalendarDays(year: number, month: number): (number | null)[] {
@@ -33,12 +28,16 @@ function buildCalendarDays(year: number, month: number): (number | null)[] {
   return cells;
 }
 
-function parseEventDate(dateStr: string): { day: number; month: number } | null {
-  const [dayStr, monthAbbr] = dateStr.split(" ");
-  const day = parseInt(dayStr, 10);
-  const month = MONTH_ABBREVS[monthAbbr];
-  if (isNaN(day) || month === undefined) return null;
-  return { day, month };
+function getEventDateParts(
+  event: UpcomingEvent,
+): { year: number; month: number; day: number } | null {
+  if (event.isoDate) {
+    const d = new Date(event.isoDate);
+    if (!isNaN(d.getTime())) {
+      return { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
+    }
+  }
+  return null;
 }
 
 interface CalendarModalProps {
@@ -50,10 +49,15 @@ interface CalendarModalProps {
 export function CalendarModal({ events, open, onClose }: CalendarModalProps) {
   const now = new Date();
 
-  const [currentYear, setCurrentYear] = useState(() => now.getFullYear());
+  const [currentYear, setCurrentYear] = useState(() => {
+    if (events.length === 0) return now.getFullYear();
+    const parts = getEventDateParts(events[0]);
+    return parts?.year ?? now.getFullYear();
+  });
   const [currentMonth, setCurrentMonth] = useState(() => {
     if (events.length === 0) return now.getMonth();
-    return parseEventDate(events[0].date)?.month ?? now.getMonth();
+    const parts = getEventDateParts(events[0]);
+    return parts?.month ?? now.getMonth();
   });
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
 
@@ -61,13 +65,16 @@ export function CalendarModal({ events, open, onClose }: CalendarModalProps) {
 
   const eventsByDay = new Map<number, UpcomingEvent>();
   events.forEach((event) => {
-    const parsed = parseEventDate(event.date);
-    if (parsed?.month === currentMonth) eventsByDay.set(parsed.day, event);
+    const parts = getEventDateParts(event);
+    if (parts && parts.year === currentYear && parts.month === currentMonth) {
+      eventsByDay.set(parts.day, event);
+    }
   });
 
-  const visibleEvents = events.filter(
-    (e) => parseEventDate(e.date)?.month === currentMonth,
-  );
+  const visibleEvents = events.filter((e) => {
+    const parts = getEventDateParts(e);
+    return parts && parts.year === currentYear && parts.month === currentMonth;
+  });
 
   function prevMonth() {
     if (currentMonth === 0) { setCurrentMonth(11); setCurrentYear((y) => y - 1); }

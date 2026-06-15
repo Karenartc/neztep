@@ -1,6 +1,6 @@
-import { toMockId } from "../data/id-mapping";
 import type { OnboardingStep } from "../types";
 import type { FlowView, OnboardingModule } from "../types/onboarding-flow";
+import { getOnboardingVisualTemplate } from "../data/onboarding-mock";
 
 function cloneModule(module: OnboardingModule): OnboardingModule {
   return {
@@ -13,24 +13,34 @@ export function cloneModules(modules: OnboardingModule[]): OnboardingModule[] {
   return modules.map(cloneModule);
 }
 
-export function applyProgressToModules(
-  modules: OnboardingModule[],
-  steps: OnboardingStep[],
-): OnboardingModule[] {
-  const statusByModuleId = new Map(
-    steps.map((step) => [toMockId(step.id), step.status]),
-  );
+export function applyProgressToModules(steps: OnboardingStep[]): OnboardingModule[] {
+  const sortedSteps = [...steps].sort((a, b) => a.order - b.order);
+  let hasUnlockedPending = false;
 
-  return cloneModules(modules).map((module) => {
-    const isCompleted = statusByModuleId.get(module.id) === "completed";
+  return sortedSteps.map((step) => {
+    const template = getOnboardingVisualTemplate(step.category);
+    const isCompleted = step.status === "completed";
+    const status = isCompleted ? "completed" : hasUnlockedPending ? "locked" : "available";
+
+    if (!isCompleted && !hasUnlockedPending) {
+      hasUnlockedPending = true;
+    }
 
     return {
-      ...module,
-      status: isCompleted ? "completed" : "available",
-      items: module.items.map((item) => ({
+      id: step.id,
+      order: step.order,
+      title: step.title,
+      description: step.description,
+      closingMessage: template.closingMessage,
+      duration: template.duration,
+      preview: [...template.preview],
+      items: template.items.map((item) => ({
         ...item,
-        seen: isCompleted ? true : item.seen,
+        id: `${step.id}:${item.id}`,
+        seen: isCompleted,
       })),
+      status,
+      resourceUrl: step.resourceUrl,
     };
   });
 }
@@ -41,8 +51,7 @@ export function findModuleIndexByStepId(
 ): number {
   if (!stepId) return -1;
 
-  const moduleId = toMockId(stepId);
-  return modules.findIndex((module) => module.id === moduleId);
+  return modules.findIndex((module) => module.id === stepId);
 }
 
 export function findFirstPendingModuleIndex(modules: OnboardingModule[]): number {

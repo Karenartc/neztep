@@ -31,6 +31,9 @@ export const onboardingClient = {
           title?: string;
           description?: string;
           order?: number;
+          category?: string;
+          resourceUrl?: string;
+          isRequired?: boolean;
           userStatus?: string;
         }>;
       };
@@ -45,6 +48,9 @@ export const onboardingClient = {
           description: s.description ?? "",
           status: (s.userStatus ?? "pending") as "pending" | "in_progress" | "completed",
           order: s.order ?? 0,
+          category: s.category,
+          resourceUrl: s.resourceUrl,
+          isRequired: s.isRequired,
         })),
         completedAt: null,
       };

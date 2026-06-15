@@ -6,6 +6,9 @@ export interface OnboardingStep {
   description: string;
   status: OnboardingStepStatus;
   order: number;
+  category?: string;
+  resourceUrl?: string;
+  isRequired?: boolean;
 }
 
 export interface OnboardingProgress {

@@ -1,4 +1,4 @@
-import { BarChart2, ChevronDown } from "lucide-react";
+import { BarChart2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdminGrowthPoint } from "../types";
 
@@ -17,14 +17,11 @@ export function RegistrationChart({
 
   return (
     <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-5">
         <h2 className="text-base font-semibold text-[#0F172A]">
           Crecimiento de registros de estudiantes
         </h2>
-        <div className="flex cursor-default items-center gap-1.5 rounded-lg border border-[#E5E7EB] px-3 py-1.5 text-sm text-[#64748B]">
-          Ultimos 6 meses
-          <ChevronDown aria-hidden="true" className="h-4 w-4" />
-        </div>
+        <p className="mt-0.5 text-xs text-[#64748B]">Últimos 6 meses</p>
       </div>
 
       {isLoading ? (

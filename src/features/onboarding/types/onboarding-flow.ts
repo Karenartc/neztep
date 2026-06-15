@@ -20,6 +20,7 @@ export interface OnboardingModule {
   preview: string[];
   items: ExplorationItem[];
   status: ModuleStatus;
+  resourceUrl?: string;
 }
 
 export interface OnboardingFlowState {

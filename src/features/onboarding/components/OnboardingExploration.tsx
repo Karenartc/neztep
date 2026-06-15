@@ -3,11 +3,13 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ExternalLink,
   FileText,
   Info,
   Map,
   PlayCircle,
 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ExplorationItem, ItemType, OnboardingModule } from "../types/onboarding-flow";
@@ -133,6 +135,7 @@ interface OnboardingExplorationProps {
   onSeen: (id: string) => void;
   onComplete: () => void;
   onBack: () => void;
+  resourceUrl?: string;
 }
 
 export function OnboardingExploration({
@@ -143,6 +146,7 @@ export function OnboardingExploration({
   onComplete,
   onBack,
 }: OnboardingExplorationProps) {
+  const resourceUrl = module.resourceUrl;
   const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
 
   const totalItems = module.items.length;
@@ -205,6 +209,21 @@ export function OnboardingExploration({
           />
         </div>
       </div>
+
+      {resourceUrl && (
+        <div className="flex items-center gap-3 rounded-xl border border-primary/20 bg-accent px-4 py-3">
+          <ExternalLink aria-hidden="true" className="h-4 w-4 shrink-0 text-primary" />
+          <p className="flex-1 text-sm text-text-primary">
+            Consulta la guía de referencia de este módulo antes de marcar los contenidos.
+          </p>
+          <Link
+            href={resourceUrl}
+            className="shrink-0 text-sm font-medium text-primary hover:underline"
+          >
+            Ver guía
+          </Link>
+        </div>
+      )}
 
       <ul className="space-y-3" role="list">
         {module.items.map((item) => (

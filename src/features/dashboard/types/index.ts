@@ -61,6 +61,7 @@ export interface UpcomingEvent {
   status: EventStatus;
   description?: string;
   href?: string;
+  isoDate?: string;
 }
 
 export interface PendingTask {

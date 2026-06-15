@@ -136,6 +136,7 @@ export function DashboardClientPage() {
               eventType: e.location ?? "",
               status: "upcoming",
               description: e.description,
+              isoDate: e.startDate ?? undefined,
             };
           }),
         );

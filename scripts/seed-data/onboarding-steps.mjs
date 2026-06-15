@@ -9,7 +9,7 @@ export const onboardingSteps = [
     category: "institucion",
     isRequired: true,
     status: "active",
-    resourceUrl: "https://demo.neztep.cl/umv/bienvenida",
+    resourceUrl: "/demo-resource/induccion",
   },
   {
     id: "step-002",
@@ -20,7 +20,7 @@ export const onboardingSteps = [
     category: "plataformas",
     isRequired: true,
     status: "active",
-    resourceUrl: "https://demo.neztep.cl/umv/correo-institucional",
+    resourceUrl: "/demo-resource/correo-institucional",
   },
   {
     id: "step-003",
@@ -31,7 +31,7 @@ export const onboardingSteps = [
     category: "plataformas",
     isRequired: true,
     status: "active",
-    resourceUrl: "https://demo.neztep.cl/umv/portal-academico",
+    resourceUrl: "/demo-resource/portal-estudiante",
   },
   {
     id: "step-004",
@@ -42,7 +42,7 @@ export const onboardingSteps = [
     category: "academico",
     isRequired: true,
     status: "active",
-    resourceUrl: "https://demo.neztep.cl/umv/horario-calendario",
+    resourceUrl: "/demo-resource/calendario-academico",
   },
   {
     id: "step-005",
@@ -53,7 +53,7 @@ export const onboardingSteps = [
     category: "apoyo",
     isRequired: true,
     status: "active",
-    resourceUrl: "https://demo.neztep.cl/umv/apoyo-estudiantil",
+    resourceUrl: "/demo-resource/bienestar-estudiantil",
   },
   {
     id: "step-006",
@@ -64,7 +64,7 @@ export const onboardingSteps = [
     category: "campus",
     isRequired: false,
     status: "active",
-    resourceUrl: "https://demo.neztep.cl/umv/mapa-campus",
+    resourceUrl: "/demo-resource/servicios-campus",
   },
 
   // ── inst-demo-002: Instituto Profesional Andes Digital (3 pasos básicos) ──

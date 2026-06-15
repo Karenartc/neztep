@@ -45,8 +45,7 @@ export default function OnboardingPage() {
   const completeModule = useCallback(async () => {
     try {
       if (currentModule) {
-        const { toFirestoreId } = await import("@/features/onboarding/data/id-mapping");
-        await onboardingClient.markStepCompleted(toFirestoreId(currentModule.id));
+        await onboardingClient.markStepCompleted(currentModule.id);
       }
 
       completeModuleBase();
