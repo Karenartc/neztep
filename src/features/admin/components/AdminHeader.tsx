@@ -1,6 +1,18 @@
+"use client";
+
 import { Bell, ChevronDown } from "lucide-react";
+import { useAuth } from "@/features/auth/hooks/use-auth";
 
 export function AdminHeader() {
+  const { user } = useAuth();
+  const displayName = user?.fullName ?? "Administrador";
+  const initials = displayName
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0] ?? "")
+    .join("")
+    .toUpperCase() || "A";
+
   return (
     <div className="flex items-center justify-between">
       <div>
@@ -20,9 +32,9 @@ export function AdminHeader() {
         </button>
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6D4AFF] text-xs font-semibold text-white">
-            AR
+            {initials}
           </div>
-          <span className="text-sm font-medium text-[#0F172A]">Administrador</span>
+          <span className="text-sm font-medium text-[#0F172A]">{displayName}</span>
           <ChevronDown aria-hidden="true" className="h-4 w-4 text-[#64748B]" />
         </div>
       </div>

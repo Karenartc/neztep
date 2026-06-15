@@ -7,12 +7,14 @@ export async function GET(req: NextRequest) {
     if (!sessionCookie) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
 
     const decoded = await auth.verifySessionCookie(sessionCookie, true);
-    const institutionId = decoded.institutionId as string;
     const role = decoded.role as string;
 
     if (role !== "admin" && role !== "superadmin") {
       return NextResponse.json({ error: "Sin permisos." }, { status: 403 });
     }
+
+    const institutionId = decoded.institutionId as string;
+    if (!institutionId) return NextResponse.json({ error: "Sin institución." }, { status: 401 });
 
     const institutionRef = db.collection("institutions").doc(institutionId);
 

@@ -1,67 +1,119 @@
-import { ChevronRight, MoreHorizontal } from "lucide-react";
-import { mockUsers } from "../data/admin-mock";
+import { Users } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { AdminRecentUser } from "../types";
 
-export function RecentUsersTable() {
+interface RecentUsersTableProps {
+  users: AdminRecentUser[];
+  isLoading: boolean;
+  error: boolean;
+}
+
+function formatRegisteredAt(value: string | null): string {
+  if (!value) return "Sin fecha";
+
+  return new Date(value).toLocaleDateString("es-CL", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function formatStatus(value: string | null): string {
+  if (!value) return "Sin estado";
+
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+export function RecentUsersTable({
+  users,
+  isLoading,
+  error,
+}: RecentUsersTableProps) {
   return (
     <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-sm">
       <h2 className="mb-5 text-base font-semibold text-[#0F172A]">
-        Últimos usuarios registrados
+        Ultimos usuarios registrados
       </h2>
 
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-[#E5E7EB]">
-              {["Nombre", "Correo", "Carrera", "Fecha de registro", "Rol", "Estado", ""].map(
-                (col) => (
-                  <th
-                    key={col}
-                    className="pb-3 pr-6 text-left text-xs font-medium text-[#64748B] last:pr-0"
-                    scope="col"
-                  >
-                    {col}
-                  </th>
-                ),
-              )}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[#F1F5F9]">
-            {mockUsers.map((user) => (
-              <tr className="hover:bg-[#FAFAFA]" key={user.id}>
-                <td className="py-3 pr-6 font-medium text-[#0F172A]">{user.name}</td>
-                <td className="py-3 pr-6 text-[#64748B]">{user.email}</td>
-                <td className="py-3 pr-6 text-[#64748B]">{user.career}</td>
-                <td className="py-3 pr-6 text-[#64748B]">{user.registeredAt}</td>
-                <td className="py-3 pr-6 text-[#64748B]">{user.role}</td>
-                <td className="py-3 pr-6">
-                  <span className="inline-flex items-center rounded-full bg-[#DCFCE7] px-2.5 py-0.5 text-xs font-medium text-[#16A34A]">
-                    Activo
-                  </span>
-                </td>
-                <td className="py-3">
-                  <button
-                    aria-label={`Opciones para ${user.name}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-md text-[#64748B] hover:bg-[#F1F5F9]"
-                    type="button"
-                  >
-                    <MoreHorizontal aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                </td>
-              </tr>
+      {isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} className="h-12 w-full rounded-xl bg-[#F1F5F9]" />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="flex flex-col items-center gap-2 py-10 text-center">
+          <Users aria-hidden="true" className="h-8 w-8 text-[#94A3B8]" />
+          <p className="text-sm font-medium text-[#0F172A]">No se pudieron cargar los usuarios</p>
+          <p className="text-xs text-[#64748B]">
+            Intenta recargar la pagina para consultar los registros reales.
+          </p>
+        </div>
+      ) : users.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 py-10 text-center">
+          <Users aria-hidden="true" className="h-8 w-8 text-[#94A3B8]" />
+          <p className="text-sm font-medium text-[#0F172A]">Sin datos disponibles</p>
+          <p className="text-xs text-[#64748B]">
+            No hay usuarios registrados con datos suficientes para listar.
+          </p>
+        </div>
+      ) : (
+        <Table>
+          <TableHeader className="border-b border-[#E5E7EB]">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-0 text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
+                Usuario
+              </TableHead>
+              <TableHead className="text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
+                Carrera
+              </TableHead>
+              <TableHead className="text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
+                Campus
+              </TableHead>
+              <TableHead className="text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
+                Estado
+              </TableHead>
+              <TableHead className="px-0 text-right text-xs font-medium uppercase tracking-[0.08em] text-[#64748B]">
+                Registro
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-[#E5E7EB]">
+            {users.map((user) => (
+              <TableRow key={user.uid} className="hover:bg-transparent">
+                <TableCell className="px-0 py-4">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-[#0F172A]">{user.fullName}</p>
+                    <p className="truncate text-xs text-[#64748B]">
+                      {user.email || "Sin correo disponible"}
+                    </p>
+                  </div>
+                </TableCell>
+                <TableCell className="py-4 text-sm text-[#0F172A]">
+                  {user.career ?? "Sin carrera"}
+                </TableCell>
+                <TableCell className="py-4 text-sm text-[#0F172A]">
+                  {user.campus ?? "Sin campus"}
+                </TableCell>
+                <TableCell className="py-4 text-sm text-[#0F172A]">
+                  {formatStatus(user.status)}
+                </TableCell>
+                <TableCell className="px-0 py-4 text-right text-sm text-[#64748B]">
+                  {formatRegisteredAt(user.createdAt)}
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="mt-4 border-t border-[#F1F5F9] pt-4">
-        <button
-          className="flex cursor-default items-center gap-1 text-sm font-medium text-[#6D4AFF]"
-          type="button"
-        >
-          Ver todos los usuarios
-          <ChevronRight aria-hidden="true" className="h-4 w-4" />
-        </button>
-      </div>
+          </TableBody>
+        </Table>
+      )}
     </div>
   );
 }
