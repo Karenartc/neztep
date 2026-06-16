@@ -45,13 +45,19 @@ export function applyProgressToModules(steps: OnboardingStep[]): OnboardingModul
       }));
       preview = sorted.slice(0, 3).map((c) => c.title);
     } else {
-      // Fall back to visual template items (for steps without Firestore contents)
-      items = template.items.map((item) => ({
-        ...item,
-        id: `${step.id}:${item.id}`,
-        seen: isCompleted || reviewedContentIds.has(`${step.id}:${item.id}`),
-      }));
-      preview = [...template.preview];
+      // No contents in Firestore — show a single placeholder card; never fabricate
+      // institutional content from the visual template.
+      const placeholderId = `${step.id}:sin-contenido`;
+      items = [
+        {
+          id: placeholderId,
+          title: "Contenidos en preparación",
+          description: "Este módulo aún no tiene contenidos configurados.",
+          type: "info" as ItemType,
+          seen: isCompleted || reviewedContentIds.has(placeholderId),
+        },
+      ];
+      preview = [];
     }
 
     return {

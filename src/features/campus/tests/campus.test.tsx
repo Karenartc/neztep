@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { CampusClientPage } from "../components/CampusClientPage";
 import { BuildingDetail } from "../components/BuildingDetail";
@@ -416,5 +416,83 @@ describe("CampusClientPage — prioridad de coordenadas", () => {
         screen.queryByRole("button", { name: /ver sin coordenadas/i }),
       ).not.toBeInTheDocument();
     });
+  });
+});
+
+// ─── isFeatured desde Firestore ───────────────────────────────────────────────
+
+describe("CampusClientPage — isFeatured desde Firestore", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("muestra en la lista solo los POIs con isFeatured: true por defecto", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            points: [
+              { id: "poi-a", name: "Destacado A", category: "academico", mapX: 40, mapY: 40, isActive: true, isFeatured: true },
+              { id: "poi-b", name: "Normal B", category: "academico", mapX: 60, mapY: 60, isActive: true, isFeatured: false },
+            ],
+          }),
+      }),
+    );
+    render(<CampusClientPage />);
+    // Wait for data: the list region appears only after fetch resolves
+    const lista = await screen.findByRole("region", { name: /puntos de interés/i });
+    expect(lista).toHaveTextContent("Destacado A");
+    expect(lista).not.toHaveTextContent("Normal B");
+  });
+
+  it("muestra todos los POIs de la categoría al filtrar por categoría", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            points: [
+              { id: "poi-a", name: "Destacado A", category: "academico", mapX: 40, mapY: 40, isActive: true, isFeatured: true },
+              { id: "poi-b", name: "Normal B", category: "academico", mapX: 60, mapY: 60, isActive: true, isFeatured: false },
+            ],
+          }),
+      }),
+    );
+    render(<CampusClientPage />);
+    // Wait for data to load, then apply category filter
+    await screen.findByRole("region", { name: /puntos de interés/i });
+    fireEvent.click(screen.getByRole("button", { name: /^académico$/i }));
+    const lista = screen.getByRole("region", { name: /puntos de interés/i });
+    expect(lista).toHaveTextContent("Destacado A");
+    expect(lista).toHaveTextContent("Normal B");
+  });
+
+  it("usa los primeros 8 como destacados si ningún POI tiene isFeatured: true", async () => {
+    const points = Array.from({ length: 10 }, (_, i) => ({
+      id: `poi-${String(i).padStart(3, "0")}`,
+      name: `POI-FALLBACK-${i}`,
+      category: "academico",
+      mapX: 10 + i * 5,
+      mapY: 50,
+      isActive: true,
+      isFeatured: false,
+    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ points }),
+      }),
+    );
+    render(<CampusClientPage />);
+    // Wait for data to load
+    const lista = await screen.findByRole("region", { name: /puntos de interés/i });
+    // First 8 appear in default view (fallback)
+    expect(lista).toHaveTextContent("POI-FALLBACK-0");
+    expect(lista).toHaveTextContent("POI-FALLBACK-7");
+    // POIs 8 and 9 are not featured by default
+    expect(lista).not.toHaveTextContent("POI-FALLBACK-8");
+    expect(lista).not.toHaveTextContent("POI-FALLBACK-9");
   });
 });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bot, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { DEFAULT_SUPPORT_EMAIL } from "../constants";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -64,7 +65,6 @@ const INTENT_RESPONSES: Record<"greeting" | "help" | "farewell", string> = {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const FALLBACK_SUPPORT_EMAIL = "soporte.estudiantil@demo.neztep.cl";
 const SUGGESTION_CHIP_COUNT = 5;
 
 const WELCOME_MESSAGE: UiMessage = {
@@ -106,7 +106,7 @@ function BotBubble({
   onSuggestionClick: (q: string) => void;
 }) {
   if (message.isFallback) {
-    const email = message.supportEmail ?? FALLBACK_SUPPORT_EMAIL;
+    const email = message.supportEmail ?? DEFAULT_SUPPORT_EMAIL;
     return (
       <div className="flex gap-2.5">
         <BotAvatar />
@@ -237,7 +237,7 @@ export function NezbotClientPage() {
   const [messages, setMessages] = useState<UiMessage[]>([WELCOME_MESSAGE]);
   const [suggestionChips, setSuggestionChips] = useState<string[]>([]);
   const [showChips, setShowChips] = useState(true);
-  const [supportEmail, setSupportEmail] = useState(FALLBACK_SUPPORT_EMAIL);
+  const [supportEmail, setSupportEmail] = useState(DEFAULT_SUPPORT_EMAIL);
   const [inputValue, setInputValue] = useState("");
   const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);

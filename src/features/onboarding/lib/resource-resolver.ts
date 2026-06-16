@@ -1,3 +1,6 @@
+// Legacy fallback: infers a demo-resource slug from a URL pattern or keyword.
+// Production code uses `content.resourceSlug` from Firestore (ExplorationItem.resourceSlug).
+// This map is only exercised when neither `slug` nor a `/demo-resource/` URL is available.
 const KEYWORD_SLUG_MAP: Array<[RegExp, string]> = [
   [/portal|acad[eé]mic[oa]/i, "portal-estudiante"],
   [/correo/i, "correo-institucional"],

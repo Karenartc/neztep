@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, db } from "@/lib/firebaseAdmin";
+import { DEFAULT_SUPPORT_EMAIL } from "@/features/chatbot/constants";
 
 export const runtime = "nodejs";
-
-const FALLBACK_SUPPORT_EMAIL = "soporte.estudiantil@demo.neztep.cl";
 const STRONG_MATCH_THRESHOLD = 3;
 const STOPWORDS = new Set([
   "de", "la", "el", "los", "las", "un", "una", "que", "para", "por", "con", "y", "o",
@@ -65,7 +64,7 @@ export async function GET(req: NextRequest) {
 
     const faqs = faqSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
     const supportEmail =
-      (instSnap.data()?.supportEmail as string | undefined) ?? FALLBACK_SUPPORT_EMAIL;
+      (instSnap.data()?.supportEmail as string | undefined) ?? DEFAULT_SUPPORT_EMAIL;
 
     return NextResponse.json({ faqs, supportEmail });
   } catch (error) {
@@ -94,7 +93,7 @@ export async function POST(req: NextRequest) {
 
     const faqs = faqSnap.docs.map((d) => ({ id: d.id, ...d.data() })) as Faq[];
     const supportEmail =
-      (instSnap.data()?.supportEmail as string | undefined) ?? FALLBACK_SUPPORT_EMAIL;
+      (instSnap.data()?.supportEmail as string | undefined) ?? DEFAULT_SUPPORT_EMAIL;
 
     const queryTokens = tokenize(query);
     const scored = faqs

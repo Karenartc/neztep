@@ -359,3 +359,68 @@ describe("OnboardingProgressSummary", () => {
     expect(screen.getByRole("link", { name: /Ir a mi ruta/i })).toBeInTheDocument();
   });
 });
+
+// ─── flow-state: fallback controlado cuando step.contents está vacío ──────────
+
+describe("OnboardingExploration — sin contents en Firestore", () => {
+  const emptyModule: OnboardingModule = {
+    ...ONBOARDING_MODULES[0],
+    items: [
+      {
+        id: "step-001:sin-contenido",
+        title: "Contenidos en preparación",
+        description: "Este módulo aún no tiene contenidos configurados.",
+        type: "info",
+        seen: false,
+      },
+    ],
+    preview: [],
+  };
+
+  it("muestra el mensaje placeholder cuando items viene del fallback controlado", () => {
+    render(
+      <OnboardingExploration
+        module={emptyModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Contenidos en preparación/i)).toBeInTheDocument();
+    expect(screen.getByText(/Este módulo aún no tiene contenidos configurados/i)).toBeInTheDocument();
+  });
+
+  it("no muestra títulos de cards del mock visual cuando contents está vacío", () => {
+    render(
+      <OnboardingExploration
+        module={emptyModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    // These are mock content titles that must NOT appear when Firestore has no contents
+    expect(screen.queryByText(/Carta de bienvenida del rector/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Misión y valores institucionales/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Carnet digital estudiantil/i)).not.toBeInTheDocument();
+  });
+
+  it("permite completar el módulo después de marcar el placeholder como revisado", async () => {
+    const onComplete = vi.fn();
+    render(
+      <OnboardingExploration
+        module={{ ...emptyModule, items: [{ ...emptyModule.items[0], seen: true }] }}
+        totalModules={6}
+        exploredCount={1}
+        onSeen={vi.fn()}
+        onComplete={onComplete}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /Marcar módulo como completado/i })).not.toBeDisabled();
+  });
+});

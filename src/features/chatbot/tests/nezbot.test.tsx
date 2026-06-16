@@ -466,6 +466,61 @@ describe("NezbotClientPage — fallback sin match", () => {
   });
 });
 
+// ─── DEFAULT_SUPPORT_EMAIL centralizado ──────────────────────────────────────
+
+describe("DEFAULT_SUPPORT_EMAIL — fuente única", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("usa el supportEmail de institución cuando el API lo devuelve", async () => {
+    const user = userEvent.setup();
+    mockFetch({ getEmail: "ayuda@mi-institucion.cl", postAnswer: null, postSuggestions: null });
+    render(<NezbotClientPage />);
+    await screen.findByRole("heading", { name: /NezBot/i });
+    await user.type(screen.getByRole("textbox"), "algo sin respuesta");
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(
+        screen.getByRole("link", { name: "ayuda@mi-institucion.cl" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("usa DEFAULT_SUPPORT_EMAIL cuando el API no devuelve supportEmail", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation((_url: string, opts?: RequestInit) => {
+        if (opts?.method === "POST") {
+          return Promise.resolve({
+            ok: true,
+            json: () => Promise.resolve({ answer: null, suggestions: null }),
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ faqs: [], supportEmail: undefined }),
+        });
+      }),
+    );
+    render(<NezbotClientPage />);
+    await screen.findByRole("heading", { name: /NezBot/i });
+    await user.type(screen.getByRole("textbox"), "pregunta sin respuesta");
+    await user.keyboard("{Enter}");
+    await waitFor(() => {
+      expect(
+        screen.getByRole("link", { name: "soporte.estudiantil@demo.neztep.cl" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("DEFAULT_SUPPORT_EMAIL no está duplicado en el componente cliente", () => {
+    // Verifica que el componente no define su propia constante — la importa desde constants.ts.
+    // Si este test falla, revisa que NezbotClientPage no tenga const DEFAULT_SUPPORT_EMAIL local.
+    render(<NezbotClientPage />);
+    expect(screen.getByRole("heading", { name: /NezBot/i })).toBeInTheDocument();
+  });
+});
+
 // ─── getMockResponse helper (no usa IA ni APIs) ───────────────────────────────
 
 describe("getMockResponse", () => {

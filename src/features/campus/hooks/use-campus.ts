@@ -12,6 +12,7 @@ interface ApiPoint {
   floor?: number | string | null;
   mapX?: number;
   mapY?: number;
+  isFeatured?: boolean;
   schedule?: string;
   [key: string]: unknown;
 }
@@ -47,19 +48,6 @@ const CATEGORY_LABELS: Record<BuildingCategory, string> = {
   campus:         "Campus",
 };
 
-// POI IDs that are considered featured (highlighted by default on the map).
-// Based on seed data for inst-demo-001; non-seed institutions show unfiltered.
-const FEATURED_POI_IDS = new Set([
-  "poi-001", // Biblioteca Central
-  "poi-002", // Registro Académico
-  "poi-003", // Casino Universitario
-  "poi-004", // Centro de Apoyo Estudiantil (CAE)
-  "poi-006", // Mesa de Ayuda TI
-  "poi-008", // Dirección de Bienestar Estudiantil
-  "poi-009", // Auditorio Central
-  "poi-021", // Acceso Principal
-]);
-
 // Fallback coordinates used ONLY when Firestore returns null/undefined/invalid mapX or mapY.
 // Calibrated coords live in the seed (scripts/seed-data/points-of-interest.mjs).
 // Add entries here only for POIs that may lack coords in non-seed institutions.
@@ -78,7 +66,7 @@ function buildingLetter(building: string | null | undefined, name: string): stri
 function toPointOfInterest(p: ApiPoint): PointOfInterest {
   const rawCategory = ((p.category as string) ?? "").toLowerCase();
   const rawFloor = p.floor;
-  const isFeatured = FEATURED_POI_IDS.has(p.id);
+  const isFeatured = Boolean(p.isFeatured);
   const fallback = MAP_COORD_FALLBACKS[p.id];
 
   return {
@@ -129,11 +117,17 @@ export function useCampus(): {
         const apiPoints: ApiPoint[] = data.points ?? [];
         if (apiPoints.length > 0) {
           const mapped = apiPoints.map(toPointOfInterest);
-          const mappedDetails = apiPoints.map((p, i) => toDetail(mapped[i], p));
-          setPoints(mapped);
+          // If Firestore returns no featured POIs, treat the first 8 as featured
+          // so the default map view is never empty.
+          const anyFeatured = mapped.some((p) => p.isFeatured);
+          const finalMapped = anyFeatured
+            ? mapped
+            : mapped.map((p, i) => ({ ...p, isFeatured: i < 8 }));
+          const mappedDetails = apiPoints.map((p, i) => toDetail(finalMapped[i], p));
+          setPoints(finalMapped);
           setDetails(mappedDetails);
           // Default selection: first featured point so it's visible in the default list view
-          const firstFeatured = mapped.find((p) => p.isFeatured) ?? mapped[0];
+          const firstFeatured = finalMapped.find((p) => p.isFeatured) ?? finalMapped[0];
           setSelectedPointId(firstFeatured.pointId);
         }
       })

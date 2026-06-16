@@ -16,6 +16,7 @@ export const pointsOfInterest = [
     mapX: 52,
     mapY: 30,
     isActive: true,
+    isFeatured: true,
   },
   {
     id: "poi-002",
@@ -30,6 +31,7 @@ export const pointsOfInterest = [
     mapX: 28,
     mapY: 42,
     isActive: true,
+    isFeatured: true,
   },
   {
     id: "poi-003",
@@ -44,6 +46,7 @@ export const pointsOfInterest = [
     mapX: 78,
     mapY: 60,
     isActive: true,
+    isFeatured: true,
   },
   {
     id: "poi-004",
@@ -58,6 +61,7 @@ export const pointsOfInterest = [
     mapX: 47,
     mapY: 25,
     isActive: true,
+    isFeatured: true,
   },
   {
     id: "poi-005",
@@ -86,6 +90,7 @@ export const pointsOfInterest = [
     mapX: 30,
     mapY: 47,
     isActive: true,
+    isFeatured: true,
   },
   {
     id: "poi-007",
@@ -114,6 +119,7 @@ export const pointsOfInterest = [
     mapX: 49,
     mapY: 28,
     isActive: true,
+    isFeatured: true,
   },
   {
     id: "poi-009",
@@ -128,6 +134,7 @@ export const pointsOfInterest = [
     mapX: 73,
     mapY: 24,
     isActive: true,
+    isFeatured: true,
   },
   {
     id: "poi-010",
@@ -296,6 +303,7 @@ export const pointsOfInterest = [
     mapX: 14,
     mapY: 55,
     isActive: true,
+    isFeatured: true,
   },
   {
     id: "poi-022",
