@@ -1,6 +1,4 @@
-import Link from "next/link";
-import { Building2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { DemoRequestModal } from "@/components/landing/demo-request-modal";
 
 /**
  * Renders the closing CTA banner for demo conversion.
@@ -17,12 +15,7 @@ export function LandingCtaBanner() {
           la retencion en tu institucion.
         </p>
         <div className="flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg">
-            <Link href="/register">
-              <Building2 aria-hidden="true" className="h-[18px] w-[18px]" />
-              Solicitar demo institucional
-            </Link>
-          </Button>
+          <DemoRequestModal />
         </div>
       </div>
     </section>
