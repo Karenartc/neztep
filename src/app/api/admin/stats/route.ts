@@ -40,12 +40,15 @@ export async function GET(req: NextRequest) {
 
     const institutionRef = db.collection("institutions").doc(institutionId);
 
-    const [usersSnap, progressSnap, stepsSnap, faqsSnap] = await Promise.all([
-      institutionRef.collection("users").where("status", "==", "active").get(),
-      institutionRef.collection("userProgress").where("status", "==", "completed").get(),
-      institutionRef.collection("onboardingSteps").where("status", "==", "active").get(),
-      institutionRef.collection("faqChatbot").where("isActive", "==", true).get(),
-    ]);
+    const [usersSnap, progressSnap, stepsSnap, faqsSnap, resourcesSnap, eventsSnap] =
+      await Promise.all([
+        institutionRef.collection("users").where("status", "==", "active").get(),
+        institutionRef.collection("userProgress").where("status", "==", "completed").get(),
+        institutionRef.collection("onboardingSteps").where("status", "==", "active").get(),
+        institutionRef.collection("faqChatbot").where("isActive", "==", true).get(),
+        institutionRef.collection("institutionalContent").where("isActive", "==", true).get(),
+        institutionRef.collection("events").where("status", "==", "published").get(),
+      ]);
 
     const allStudents = usersSnap.docs.filter((doc) => doc.data().role === "student");
 
@@ -96,6 +99,8 @@ export async function GET(req: NextRequest) {
       completedOnboardings: filteredProgress.length,
       totalSteps: stepsSnap.size,
       totalFaqs: faqsSnap.size,
+      activeResources: resourcesSnap.size,
+      activeEvents: eventsSnap.size,
       activationRate:
         allStudents.length > 0 && requiredActiveSteps.length > 0
           ? Math.round((studentsWithCompletedOnboarding / allStudents.length) * 100)

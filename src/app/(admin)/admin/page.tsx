@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { GraduationCap, Landmark, UserCheck, Users } from "lucide-react";
 import { AdminHeader } from "@/features/admin/components/AdminHeader";
 import { KpiCard } from "@/features/admin/components/KpiCard";
+import { QuickSummaryCards } from "@/features/admin/components/QuickSummaryCards";
+import { RecentActivity } from "@/features/admin/components/RecentActivity";
 import { RegistrationChart } from "@/features/admin/components/RegistrationChart";
 import { RecentUsersTable } from "@/features/admin/components/RecentUsersTable";
 import { cn } from "@/lib/utils";
-import type { AdminGrowthPoint, AdminRecentUser } from "@/features/admin/types";
+import type { AdminActivityItem, AdminGrowthPoint, AdminRecentUser } from "@/features/admin/types";
 
 const RANGE_OPTIONS = [
   { label: "7 días", value: "7d" },
@@ -23,6 +25,8 @@ interface AdminStats {
   completedOnboardings: number;
   totalSteps: number;
   totalFaqs: number;
+  activeResources: number;
+  activeEvents: number;
   activationRate: number;
 }
 
@@ -32,6 +36,10 @@ interface RecentUsersResponse {
 
 interface GrowthResponse {
   growth: AdminGrowthPoint[];
+}
+
+interface ActivityResponse {
+  activity: AdminActivityItem[];
 }
 
 async function fetchAdminJson<T>(url: string): Promise<T> {
@@ -49,9 +57,11 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [recentUsers, setRecentUsers] = useState<AdminRecentUser[] | null>(null);
   const [growth, setGrowth] = useState<AdminGrowthPoint[] | null>(null);
+  const [activity, setActivity] = useState<AdminActivityItem[] | null>(null);
   const [statsError, setStatsError] = useState(false);
   const [recentUsersError, setRecentUsersError] = useState(false);
   const [growthError, setGrowthError] = useState(false);
+  const [activityError, setActivityError] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -65,7 +75,8 @@ export default function AdminDashboardPage() {
       fetchAdminJson<AdminStats>(`/api/admin/stats?range=${selectedRange}`),
       fetchAdminJson<RecentUsersResponse>(`/api/admin/users?range=${selectedRange}`),
       fetchAdminJson<GrowthResponse>("/api/admin/growth"),
-    ]).then(([statsResult, recentUsersResult, growthResult]) => {
+      fetchAdminJson<ActivityResponse>("/api/admin/activity"),
+    ]).then(([statsResult, recentUsersResult, growthResult, activityResult]) => {
       if (!isMounted) return;
 
       if (statsResult.status === "fulfilled") {
@@ -86,6 +97,13 @@ export default function AdminDashboardPage() {
       } else {
         setGrowthError(true);
         setGrowth([]);
+      }
+
+      if (activityResult.status === "fulfilled") {
+        setActivity(activityResult.value.activity);
+      } else {
+        setActivityError(true);
+        setActivity([]);
       }
     });
 
@@ -140,6 +158,8 @@ export default function AdminDashboardPage() {
         },
       ]
     : null;
+
+  const statsIsLoading = stats === null && !statsError;
 
   return (
     <main className="flex flex-col gap-6 p-6">
@@ -196,6 +216,23 @@ export default function AdminDashboardPage() {
         )}
       </div>
 
+      {/* Resumen rápido */}
+      <section aria-labelledby="quick-summary-title">
+        <h2
+          id="quick-summary-title"
+          className="mb-3 text-base font-semibold text-[#0F172A]"
+        >
+          Resumen rápido
+        </h2>
+        <QuickSummaryCards
+          activeResources={stats?.activeResources ?? null}
+          activeEvents={stats?.activeEvents ?? null}
+          totalFaqs={stats?.totalFaqs ?? null}
+          isLoading={statsIsLoading}
+          error={statsError}
+        />
+      </section>
+
       {/* Chart */}
       <div>
         <RegistrationChart
@@ -205,12 +242,19 @@ export default function AdminDashboardPage() {
         />
       </div>
 
-      {/* Users table */}
-      <RecentUsersTable
-        error={recentUsersError}
-        isLoading={recentUsers === null && !recentUsersError}
-        users={recentUsers ?? []}
-      />
+      {/* Activity + Users in 2-column grid */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <RecentActivity
+          items={activity ?? []}
+          isLoading={activity === null && !activityError}
+          error={activityError}
+        />
+        <RecentUsersTable
+          error={recentUsersError}
+          isLoading={recentUsers === null && !recentUsersError}
+          users={recentUsers ?? []}
+        />
+      </div>
     </main>
   );
 }
