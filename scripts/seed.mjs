@@ -124,6 +124,7 @@ async function seedInstitution(inst) {
     city: inst.city ?? null,
     region: inst.region ?? null,
     website: inst.website ?? null,
+    supportEmail: inst.supportEmail ?? null,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });

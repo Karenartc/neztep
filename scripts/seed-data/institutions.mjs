@@ -7,6 +7,7 @@ export const institutions = [
     city: "Santiago",
     region: "Región Metropolitana",
     website: "https://demo.neztep.cl/umv",
+    supportEmail: "soporte.estudiantil@umv.demo.neztep.cl",
   },
   {
     id: "inst-demo-002",
@@ -16,6 +17,7 @@ export const institutions = [
     city: "Santiago",
     region: "Región Metropolitana",
     website: "https://demo.neztep.cl/ipad",
+    supportEmail: "soporte.estudiantil@ipad.demo.neztep.cl",
   },
   {
     id: "inst-demo-003",
@@ -25,5 +27,6 @@ export const institutions = [
     city: "Valparaíso",
     region: "Región de Valparaíso",
     website: "https://demo.neztep.cl/cftnb",
+    supportEmail: "soporte.estudiantil@cftnh.demo.neztep.cl",
   },
 ];
