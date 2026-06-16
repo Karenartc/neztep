@@ -122,10 +122,14 @@ export function DashboardClientPage() {
           }));
         setPendingTasks(pending);
 
-        // Upcoming events
+        // Upcoming events — show next 3 by date
         const apiEvents: ApiEvent[] = eventsData?.events ?? [];
+        const now = new Date();
+        const upcoming = apiEvents
+          .filter((e) => e.startDate == null || new Date(e.startDate) >= now)
+          .slice(0, 3);
         setEvents(
-          apiEvents.map((e): UpcomingEvent => {
+          upcoming.map((e): UpcomingEvent => {
             const { date, time } = formatEventDate(e.startDate);
             return {
               id: e.id,

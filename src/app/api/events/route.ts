@@ -18,22 +18,23 @@ export async function GET(req: NextRequest) {
       .collection("events")
       .where("status", "==", "published")
       .orderBy("startDate", "asc")
-      .limit(3)
       .get();
 
-    const events = snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        title: data.title ?? "",
-        description: data.description ?? "",
-        location: data.location ?? "",
-        status: data.status ?? "published",
-        institutionId: data.institutionId ?? "",
-        startDate: data.startDate?.toDate?.()?.toISOString() ?? null,
-        endDate: data.endDate?.toDate?.()?.toISOString() ?? null,
-      };
-    });
+    const events = snap.docs
+      .filter((d) => d.data().isActive !== false)
+      .map((d) => {
+        const data = d.data();
+        return {
+          id: d.id,
+          title: data.title ?? "",
+          description: data.description ?? "",
+          location: data.location ?? "",
+          status: data.status ?? "published",
+          institutionId: data.institutionId ?? "",
+          startDate: data.startDate?.toDate?.()?.toISOString() ?? null,
+          endDate: data.endDate?.toDate?.()?.toISOString() ?? null,
+        };
+      });
 
     return NextResponse.json({ events });
   } catch (error) {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CalendarDays, CalendarX2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarModal } from "./CalendarModal";
@@ -29,41 +30,50 @@ export function UpcomingEventsCard({ events }: UpcomingEventsCardProps) {
               <p className="text-xs text-text-secondary">La institución aún no ha publicado eventos.</p>
             </div>
           ) : (
-            <>
-              <ul className="space-y-1" role="list">
-                {events.map((event) => (
-                  <li key={event.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedEvent(event)}
-                      className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted"
-                    >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent">
-                        <CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-text-primary">
-                          {event.title}
-                        </p>
-                        <p className="text-xs text-text-secondary">
-                          {[event.eventType, event.date, event.time]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+            <ul className="space-y-1" role="list">
+              {events.map((event) => (
+                <li key={event.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEvent(event)}
+                    className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent">
+                      <CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-text-primary">
+                        {event.title}
+                      </p>
+                      <p className="text-xs text-text-secondary">
+                        {[event.eventType, event.date, event.time]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <Link
+              href="/events"
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Ver todos los eventos
+            </Link>
+            {events.length > 0 && (
               <button
                 type="button"
                 onClick={() => setCalendarOpen(true)}
-                className="mt-3 text-sm font-medium text-primary hover:underline"
+                className="text-sm text-text-secondary hover:underline"
               >
                 Ver calendario
               </button>
-            </>
-          )}
+            )}
+          </div>
         </CardContent>
       </Card>
 

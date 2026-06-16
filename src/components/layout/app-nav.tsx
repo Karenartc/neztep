@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   Bot,
+  CalendarDays,
   GraduationCap,
   Home,
   MapPin,
@@ -18,6 +19,7 @@ import type { NavigationItem } from "@/types/design-system";
 const APP_NAV: NavigationItem[] = [
   { label: "Inicio", href: "/dashboard", icon: Home },
   { label: "Onboarding", href: "/onboarding", icon: GraduationCap },
+  { label: "Eventos", href: "/events", icon: CalendarDays },
   { label: "Campus", href: "/campus", icon: MapPin },
   { label: "Centro de información", href: "/resources", icon: BookOpen },
   { label: "NezBot", href: "/chatbot", icon: Bot },

@@ -28,16 +28,33 @@ function buildCalendarDays(year: number, month: number): (number | null)[] {
   return cells;
 }
 
-function getEventDateParts(
+export function getEventDateParts(
   event: UpcomingEvent,
 ): { year: number; month: number; day: number } | null {
   if (event.isoDate) {
     const d = new Date(event.isoDate);
-    if (!isNaN(d.getTime())) {
+    if (!Number.isNaN(d.getTime())) {
       return { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
     }
   }
   return null;
+}
+
+export function buildEventsByDay(
+  events: UpcomingEvent[],
+  year: number,
+  month: number,
+): Map<number, UpcomingEvent[]> {
+  const map = new Map<number, UpcomingEvent[]>();
+  events.forEach((event) => {
+    const parts = getEventDateParts(event);
+    if (parts && parts.year === year && parts.month === month) {
+      const existing = map.get(parts.day) ?? [];
+      existing.push(event);
+      map.set(parts.day, existing);
+    }
+  });
+  return map;
 }
 
 interface CalendarModalProps {
@@ -59,33 +76,29 @@ export function CalendarModal({ events, open, onClose }: CalendarModalProps) {
     const parts = getEventDateParts(events[0]);
     return parts?.month ?? now.getMonth();
   });
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   const calendarDays = buildCalendarDays(currentYear, currentMonth);
-
-  const eventsByDay = new Map<number, UpcomingEvent>();
-  events.forEach((event) => {
-    const parts = getEventDateParts(event);
-    if (parts && parts.year === currentYear && parts.month === currentMonth) {
-      eventsByDay.set(parts.day, event);
-    }
-  });
+  const eventsByDay = buildEventsByDay(events, currentYear, currentMonth);
 
   const visibleEvents = events.filter((e) => {
     const parts = getEventDateParts(e);
     return parts && parts.year === currentYear && parts.month === currentMonth;
   });
 
+  // When a day is selected, show only its events; otherwise show all month events
+  const panelEvents = selectedDay !== null ? (eventsByDay.get(selectedDay) ?? []) : [];
+
   function prevMonth() {
     if (currentMonth === 0) { setCurrentMonth(11); setCurrentYear((y) => y - 1); }
     else setCurrentMonth((m) => m - 1);
-    setSelectedEventId(null);
+    setSelectedDay(null);
   }
 
   function nextMonth() {
     if (currentMonth === 11) { setCurrentMonth(0); setCurrentYear((y) => y + 1); }
     else setCurrentMonth((m) => m + 1);
-    setSelectedEventId(null);
+    setSelectedDay(null);
   }
 
   return (
@@ -96,7 +109,7 @@ export function CalendarModal({ events, open, onClose }: CalendarModalProps) {
         </DialogHeader>
 
         <div className="flex flex-1 flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
-          {/* Calendar */}
+          {/* Calendar grid */}
           <div className="flex-1 overflow-y-auto border-b border-border p-5 sm:border-b-0 sm:border-r">
             <div className="mb-4 flex items-center justify-between gap-2">
               <button
@@ -133,27 +146,31 @@ export function CalendarModal({ events, open, onClose }: CalendarModalProps) {
 
             <div className="grid grid-cols-7">
               {calendarDays.map((day, i) => {
-                const event = day !== null ? eventsByDay.get(day) : undefined;
-                const isSelected = event ? selectedEventId === event.id : false;
+                const dayEvents = day !== null ? (eventsByDay.get(day) ?? []) : [];
+                const hasEvents = dayEvents.length > 0;
+                const isSelected = day !== null && selectedDay === day;
                 return (
                   <div key={i} className="flex items-center justify-center py-0.5">
-                    {day === null ? null : event ? (
+                    {day === null ? null : hasEvents ? (
                       <button
                         type="button"
                         onClick={() =>
-                          setSelectedEventId((prev) =>
-                            prev === event.id ? null : event.id,
-                          )
+                          setSelectedDay((prev) => (prev === day ? null : day))
                         }
-                        aria-label={`${day}: ${event.title}`}
+                        aria-label={`${day}: ${dayEvents.length > 1 ? `${dayEvents.length} eventos` : dayEvents[0]!.title}`}
                         className={cn(
-                          "flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold transition-colors",
+                          "relative flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold transition-colors",
                           isSelected
                             ? "bg-primary text-primary-foreground"
                             : "bg-accent text-primary hover:bg-primary hover:text-primary-foreground",
                         )}
                       >
                         {day}
+                        {dayEvents.length > 1 && (
+                          <span className="absolute -right-0.5 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
+                            {dayEvents.length}
+                          </span>
+                        )}
                       </button>
                     ) : (
                       <span className="flex h-9 w-9 items-center justify-center text-sm text-text-primary">
@@ -166,71 +183,75 @@ export function CalendarModal({ events, open, onClose }: CalendarModalProps) {
             </div>
           </div>
 
-          {/* Event cards */}
+          {/* Event panel */}
           <div className="w-full overflow-y-auto p-5 sm:w-72">
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-secondary">
-              {visibleEvents.length > 0
-                ? `${visibleEvents.length} evento${visibleEvents.length > 1 ? "s" : ""} este mes`
-                : "Sin eventos este mes"}
-            </p>
-
-            {visibleEvents.length === 0 ? (
-              <p className="text-sm text-text-secondary">
-                No hay eventos programados para este mes.
-              </p>
-            ) : (
-              <ul className="space-y-2.5">
-                {visibleEvents.map((event) => {
-                  const isSelected = selectedEventId === event.id;
-                  return (
-                    <li key={event.id}>
-                      <div
-                        className={cn(
-                          "rounded-lg border p-3 transition-colors",
-                          isSelected
-                            ? "border-primary/30 bg-accent"
-                            : "border-border bg-surface",
-                        )}
-                      >
-                        <div className="flex gap-2.5">
-                          <div
-                            className={cn(
-                              "flex h-8 w-8 shrink-0 items-center justify-center rounded-md",
-                              isSelected ? "bg-primary" : "bg-accent",
-                            )}
-                          >
-                            <CalendarDays
-                              aria-hidden="true"
-                              className={cn(
-                                "h-4 w-4",
-                                isSelected ? "text-primary-foreground" : "text-primary",
+            {selectedDay !== null ? (
+              <>
+                <div className="mb-3 flex items-center justify-between gap-1">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                    {selectedDay} de {MONTH_NAMES[currentMonth]}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDay(null)}
+                    className="flex shrink-0 items-center gap-0.5 text-xs text-text-secondary transition-colors hover:text-text-primary"
+                  >
+                    <ChevronLeft aria-hidden="true" className="h-3 w-3" />
+                    Volver al mes completo
+                  </button>
+                </div>
+                {panelEvents.length === 0 ? (
+                  <p className="text-sm text-text-secondary">Sin eventos ese día.</p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {panelEvents.map((event) => (
+                      <li key={event.id}>
+                        <div className="rounded-lg border border-border bg-surface p-3 transition-colors hover:border-primary/30 hover:bg-accent">
+                          <div className="flex gap-2.5">
+                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent">
+                              <CalendarDays
+                                aria-hidden="true"
+                                className="h-4 w-4 text-primary"
+                              />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-semibold leading-snug text-text-primary">
+                                {event.title}
+                              </p>
+                              <p className="mt-0.5 text-xs text-text-secondary">
+                                {[event.eventType, event.date].filter(Boolean).join(" · ")}
+                              </p>
+                              <p className="text-xs text-text-secondary">{event.time}</p>
+                              {event.href && (
+                                <Link
+                                  href={event.href}
+                                  onClick={onClose}
+                                  className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
+                                >
+                                  Ver detalle →
+                                </Link>
                               )}
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-sm font-semibold leading-snug text-text-primary">
-                              {event.title}
-                            </p>
-                            <p className="mt-0.5 text-xs text-text-secondary">
-                              {event.eventType} · {event.date}
-                            </p>
-                            <p className="text-xs text-text-secondary">{event.time}</p>
-                            {event.href && (
-                              <Link
-                                href={event.href}
-                                onClick={onClose}
-                                className="mt-2 inline-block text-xs font-medium text-primary hover:underline"
-                              >
-                                Ver detalle →
-                              </Link>
-                            )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                  {visibleEvents.length > 0
+                    ? `${visibleEvents.length} evento${visibleEvents.length !== 1 ? "s" : ""} este mes`
+                    : "Sin eventos este mes"}
+                </p>
+                <p className="text-sm text-text-secondary">
+                  {visibleEvents.length > 0
+                    ? "Selecciona un día con eventos para ver el detalle."
+                    : "No hay eventos programados para este mes."}
+                </p>
+              </>
             )}
           </div>
         </div>

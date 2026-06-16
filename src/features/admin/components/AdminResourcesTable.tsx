@@ -109,7 +109,7 @@ export function AdminResourcesTable({
             </TableCell>
             <TableCell className="py-4">
               <Badge tone={resource.isActive ? "success" : "neutral"}>
-                {resource.isActive ? "Activo" : "Inactivo"}
+                {resource.isActive ? "Publicado" : "No publicado"}
               </Badge>
             </TableCell>
             <TableCell className="py-4 text-sm text-[#64748B]">
@@ -130,14 +130,14 @@ export function AdminResourcesTable({
                   variant="ghost"
                   size="sm"
                   onClick={() => { onToggleActive(resource); }}
-                  aria-label={resource.isActive ? `Desactivar ${resource.title}` : `Activar ${resource.title}`}
+                  aria-label={resource.isActive ? `Despublicar ${resource.title}` : `Publicar ${resource.title}`}
                   className={resource.isActive ? "text-error hover:text-error" : "text-success hover:text-success"}
                 >
                   {resource.isActive
                     ? <ToggleLeft aria-hidden="true" className="h-4 w-4" />
                     : <ToggleRight aria-hidden="true" className="h-4 w-4" />}
                   <span className="hidden sm:inline">
-                    {resource.isActive ? "Desactivar" : "Activar"}
+                    {resource.isActive ? "Despublicar" : "Publicar"}
                   </span>
                 </Button>
               </div>

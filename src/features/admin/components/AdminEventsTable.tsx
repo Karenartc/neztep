@@ -104,14 +104,9 @@ export function AdminEventsTable({
               {event.location || "Sin ubicación"}
             </TableCell>
             <TableCell className="py-4">
-              <div className="flex flex-col gap-1">
-                <Badge tone={event.status === "published" ? "success" : "neutral"}>
-                  {event.status === "published" ? "Publicado" : "Borrador"}
-                </Badge>
-                {!event.isActive && (
-                  <Badge tone="error">Inactivo</Badge>
-                )}
-              </div>
+              <Badge tone={event.isActive ? "success" : "neutral"}>
+                {event.isActive ? "Publicado" : "No publicado"}
+              </Badge>
             </TableCell>
             <TableCell className="px-0 py-4">
               <div className="flex justify-end gap-2">
@@ -128,14 +123,14 @@ export function AdminEventsTable({
                   variant="ghost"
                   size="sm"
                   onClick={() => { onToggleActive(event); }}
-                  aria-label={event.isActive ? `Desactivar ${event.title}` : `Activar ${event.title}`}
+                  aria-label={event.isActive ? `Despublicar ${event.title}` : `Publicar ${event.title}`}
                   className={event.isActive ? "text-error hover:text-error" : "text-success hover:text-success"}
                 >
                   {event.isActive
                     ? <ToggleLeft aria-hidden="true" className="h-4 w-4" />
                     : <ToggleRight aria-hidden="true" className="h-4 w-4" />}
                   <span className="hidden sm:inline">
-                    {event.isActive ? "Desactivar" : "Activar"}
+                    {event.isActive ? "Despublicar" : "Publicar"}
                   </span>
                 </Button>
               </div>
