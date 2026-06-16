@@ -60,18 +60,14 @@ const FEATURED_POI_IDS = new Set([
   "poi-021", // Acceso Principal
 ]);
 
-// Manual coordinate overrides for featured POIs to ensure visual clarity on the map image.
-// Values are percentages (0–100) relative to the image dimensions.
-const MAP_COORD_OVERRIDES: Record<string, { mapX: number; mapY: number }> = {
-  "poi-001": { mapX: 55, mapY: 40 }, // Biblioteca Central
-  "poi-002": { mapX: 30, mapY: 44 }, // Registro Académico
-  "poi-003": { mapX: 70, mapY: 65 }, // Casino Universitario
-  "poi-004": { mapX: 44, mapY: 24 }, // Centro de Apoyo Estudiantil (CAE)
-  "poi-006": { mapX: 26, mapY: 57 }, // Mesa de Ayuda TI
-  "poi-008": { mapX: 48, mapY: 20 }, // Dirección de Bienestar Estudiantil
-  "poi-009": { mapX: 61, mapY: 14 }, // Auditorio Central
-  "poi-021": { mapX: 15, mapY: 78 }, // Acceso Principal
-};
+// Fallback coordinates used ONLY when Firestore returns null/undefined/invalid mapX or mapY.
+// Calibrated coords live in the seed (scripts/seed-data/points-of-interest.mjs).
+// Add entries here only for POIs that may lack coords in non-seed institutions.
+const MAP_COORD_FALLBACKS: Record<string, { mapX: number; mapY: number }> = {};
+
+function hasValidCoord(v: unknown): v is number {
+  return typeof v === "number" && v >= 0 && v <= 100;
+}
 
 function buildingLetter(building: string | null | undefined, name: string): string {
   if (!building) return name[0].toUpperCase();
@@ -82,8 +78,9 @@ function buildingLetter(building: string | null | undefined, name: string): stri
 function toPointOfInterest(p: ApiPoint): PointOfInterest {
   const rawCategory = ((p.category as string) ?? "").toLowerCase();
   const rawFloor = p.floor;
-  const coords = MAP_COORD_OVERRIDES[p.id] ?? {};
   const isFeatured = FEATURED_POI_IDS.has(p.id);
+  const fallback = MAP_COORD_FALLBACKS[p.id];
+
   return {
     pointId: p.id,
     institutionId: "",
@@ -92,8 +89,8 @@ function toPointOfInterest(p: ApiPoint): PointOfInterest {
     category: CATEGORY_MAP[rawCategory] ?? "services",
     building: (p.building as string | null) ?? null,
     floor: rawFloor == null ? null : (typeof rawFloor === "number" ? rawFloor : parseInt(String(rawFloor), 10) || 0),
-    mapX: coords.mapX ?? (p.mapX as number) ?? 50,
-    mapY: coords.mapY ?? (p.mapY as number) ?? 50,
+    mapX: hasValidCoord(p.mapX) ? p.mapX : fallback?.mapX,
+    mapY: hasValidCoord(p.mapY) ? p.mapY : fallback?.mapY,
     isActive: true,
     isFeatured,
   };

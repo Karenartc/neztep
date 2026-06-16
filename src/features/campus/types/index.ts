@@ -23,8 +23,8 @@ export interface PointOfInterest {
   category: BuildingCategory;
   building: string | null;
   floor: number | null;
-  mapX: number;
-  mapY: number;
+  mapX?: number;
+  mapY?: number;
   isActive: boolean;
   isFeatured?: boolean;
 }

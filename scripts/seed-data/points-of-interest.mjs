@@ -1,5 +1,7 @@
 // 30 puntos de interés para inst-demo-001 (Sede Central, Edificios A–F)
 // lat/lng ficticios centrados en Santiago Centro. mapX/mapY entre 0 y 100 para mapa interno.
+// Estas son la fuente de verdad visual del mapa: cambiar aquí y re-ejecutar el seed
+// actualiza las posiciones en Firestore sin tocar código de la aplicación.
 export const pointsOfInterest = [
   {
     id: "poi-001",
@@ -11,8 +13,8 @@ export const pointsOfInterest = [
     floor: 1,
     latitude: -33.4562,
     longitude: -70.6481,
-    mapX: 55,
-    mapY: 40,
+    mapX: 52,
+    mapY: 30,
     isActive: true,
   },
   {
@@ -25,8 +27,8 @@ export const pointsOfInterest = [
     floor: 1,
     latitude: -33.4565,
     longitude: -70.6478,
-    mapX: 30,
-    mapY: 50,
+    mapX: 28,
+    mapY: 42,
     isActive: true,
   },
   {
@@ -39,8 +41,8 @@ export const pointsOfInterest = [
     floor: 1,
     latitude: -33.4572,
     longitude: -70.6486,
-    mapX: 70,
-    mapY: 65,
+    mapX: 78,
+    mapY: 60,
     isActive: true,
   },
   {
@@ -53,7 +55,7 @@ export const pointsOfInterest = [
     floor: 2,
     latitude: -33.4560,
     longitude: -70.6489,
-    mapX: 45,
+    mapX: 47,
     mapY: 25,
     isActive: true,
   },
@@ -81,8 +83,8 @@ export const pointsOfInterest = [
     floor: 1,
     latitude: -33.4563,
     longitude: -70.6477,
-    mapX: 28,
-    mapY: 52,
+    mapX: 30,
+    mapY: 47,
     isActive: true,
   },
   {
@@ -95,8 +97,8 @@ export const pointsOfInterest = [
     floor: 1,
     latitude: -33.4566,
     longitude: -70.6476,
-    mapX: 25,
-    mapY: 55,
+    mapX: 31,
+    mapY: 52,
     isActive: true,
   },
   {
@@ -109,7 +111,7 @@ export const pointsOfInterest = [
     floor: 2,
     latitude: -33.4561,
     longitude: -70.6488,
-    mapX: 47,
+    mapX: 49,
     mapY: 28,
     isActive: true,
   },
@@ -123,8 +125,8 @@ export const pointsOfInterest = [
     floor: 1,
     latitude: -33.4558,
     longitude: -70.6492,
-    mapX: 60,
-    mapY: 15,
+    mapX: 73,
+    mapY: 24,
     isActive: true,
   },
   {
@@ -151,8 +153,8 @@ export const pointsOfInterest = [
     floor: 2,
     latitude: -33.4562,
     longitude: -70.6480,
-    mapX: 57,
-    mapY: 35,
+    mapX: 55,
+    mapY: 28,
     isActive: true,
   },
   {
@@ -165,8 +167,8 @@ export const pointsOfInterest = [
     floor: 2,
     latitude: -33.4561,
     longitude: -70.6479,
-    mapX: 58,
-    mapY: 33,
+    mapX: 57,
+    mapY: 32,
     isActive: true,
   },
   {
@@ -179,8 +181,8 @@ export const pointsOfInterest = [
     floor: 1,
     latitude: -33.4570,
     longitude: -70.6490,
-    mapX: 65,
-    mapY: 60,
+    mapX: 60,
+    mapY: 70,
     isActive: true,
   },
   {
@@ -291,8 +293,8 @@ export const pointsOfInterest = [
     floor: null,
     latitude: -33.4568,
     longitude: -70.6473,
-    mapX: 10,
-    mapY: 50,
+    mapX: 14,
+    mapY: 55,
     isActive: true,
   },
   {
@@ -305,8 +307,8 @@ export const pointsOfInterest = [
     floor: null,
     latitude: -33.4568,
     longitude: -70.6474,
-    mapX: 12,
-    mapY: 50,
+    mapX: 16,
+    mapY: 55,
     isActive: true,
   },
   {
@@ -319,8 +321,8 @@ export const pointsOfInterest = [
     floor: null,
     latitude: -33.4567,
     longitude: -70.6472,
-    mapX: 8,
-    mapY: 55,
+    mapX: 20,
+    mapY: 50,
     isActive: true,
   },
   {
@@ -333,8 +335,8 @@ export const pointsOfInterest = [
     floor: 2,
     latitude: -33.4570,
     longitude: -70.6491,
-    mapX: 66,
-    mapY: 58,
+    mapX: 63,
+    mapY: 67,
     isActive: true,
   },
   {
@@ -347,8 +349,8 @@ export const pointsOfInterest = [
     floor: null,
     latitude: -33.4574,
     longitude: -70.6485,
-    mapX: 75,
-    mapY: 80,
+    mapX: 86,
+    mapY: 83,
     isActive: true,
   },
   {

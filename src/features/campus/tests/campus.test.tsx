@@ -9,6 +9,7 @@ import {
   MOCK_BUILDING_DETAILS,
   MOCK_POINTS_OF_INTEREST,
 } from "../data/campus-mock";
+import type { PointOfInterest } from "../types";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -243,6 +244,60 @@ describe("CampusMap", () => {
     expect(visible.style.opacity).not.toBe("0.25");
     expect(dimmed.style.opacity).toBe("0.25");
   });
+
+  it("no renderiza marker si el POI no tiene mapX o mapY", () => {
+    const pointsConCoords: PointOfInterest[] = [
+      MOCK_POINTS_OF_INTEREST[0],
+      { ...MOCK_POINTS_OF_INTEREST[1], mapX: undefined, mapY: undefined },
+    ];
+    render(
+      <CampusMap
+        points={pointsConCoords}
+        selectedPointId={MOCK_POINTS_OF_INTEREST[0].pointId}
+        onSelectPoint={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /ver edificio central/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ver biblioteca/i })).not.toBeInTheDocument();
+  });
+
+  it("posiciona el marker usando las coordenadas del POI", () => {
+    const point: PointOfInterest = { ...MOCK_POINTS_OF_INTEREST[0], mapX: 42, mapY: 37 };
+    const { container } = render(
+      <CampusMap
+        points={[point]}
+        selectedPointId={point.pointId}
+        onSelectPoint={() => undefined}
+      />,
+    );
+    const wrapper = container.querySelector<HTMLElement>('[style*="left: 42%"]');
+    expect(wrapper).toBeTruthy();
+    expect(wrapper?.style.top).toBe("37%");
+  });
+
+  it("cambia posición del marker si cambian las coordenadas del POI", () => {
+    const pointA: PointOfInterest = { ...MOCK_POINTS_OF_INTEREST[0], mapX: 10, mapY: 20 };
+    const pointB: PointOfInterest = { ...MOCK_POINTS_OF_INTEREST[0], mapX: 70, mapY: 80 };
+
+    const { container, rerender } = render(
+      <CampusMap
+        points={[pointA]}
+        selectedPointId={pointA.pointId}
+        onSelectPoint={() => undefined}
+      />,
+    );
+    expect(container.querySelector('[style*="left: 10%"]')).toBeTruthy();
+
+    rerender(
+      <CampusMap
+        points={[pointB]}
+        selectedPointId={pointB.pointId}
+        onSelectPoint={() => undefined}
+      />,
+    );
+    expect(container.querySelector('[style*="left: 70%"]')).toBeTruthy();
+    expect(container.querySelector('[style*="left: 10%"]')).toBeFalsy();
+  });
 });
 
 // ─── BuildingDetail ───────────────────────────────────────────────────────────
@@ -303,5 +358,63 @@ describe("FILTER_CHIPS", () => {
     expect(labels).toContain("Salud");
     expect(labels).toContain("Deportes");
     expect(labels).toContain("Campus");
+  });
+});
+
+// ─── Prioridad de coordenadas (integración vía CampusClientPage) ──────────────
+
+describe("CampusClientPage — prioridad de coordenadas", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("usa mapX/mapY del API cuando son válidos", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            points: [
+              {
+                id: "poi-001",
+                name: "Punto Calibrado",
+                category: "academico",
+                mapX: 42,
+                mapY: 37,
+              },
+            ],
+          }),
+      }),
+    );
+    const { container } = render(<CampusClientPage />);
+    await screen.findByRole("button", { name: /ver punto calibrado/i });
+    const wrapper = container.querySelector<HTMLElement>('[style*="left: 42%"]');
+    expect(wrapper).toBeTruthy();
+    expect(wrapper?.style.top).toBe("37%");
+  });
+
+  it("no renderiza marker en el mapa si el POI carece de coordenadas", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            points: [
+              {
+                id: "poi-sin-coord",
+                name: "Sin Coordenadas",
+                category: "academico",
+              },
+            ],
+          }),
+      }),
+    );
+    render(<CampusClientPage />);
+    // Espera a que el estado de carga termine; el POI no tendrá marker
+    await vi.waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /ver sin coordenadas/i }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

@@ -48,6 +48,8 @@ export function CampusMap({
       />
 
       {points.map((point) => {
+        if (point.mapX === undefined || point.mapY === undefined) return null;
+
         const isSelected = point.pointId === selectedPointId;
         const isHovered = hoveredId === point.pointId;
         const isDimmed = hasFilter && !visiblePointIds?.has(point.pointId);
@@ -62,11 +64,16 @@ export function CampusMap({
           ? `0 0 0 2px ${colors.ring}, 0 2px 8px rgba(0,0,0,0.35)`
           : "0 1px 4px rgba(0,0,0,0.3)";
 
+        const isEntry = point.pointId === "poi-021";
+
         return (
           <div
             key={point.pointId}
             style={{ left: `${point.mapX}%`, top: `${point.mapY}%`, zIndex }}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
+            className={cn(
+              "absolute -translate-x-1/2",
+              isEntry ? "-translate-y-full" : "-translate-y-1/2",
+            )}
             onMouseEnter={() => setHoveredId(point.pointId)}
             onMouseLeave={() => setHoveredId(null)}
           >
@@ -75,21 +82,32 @@ export function CampusMap({
               aria-label={`Ver ${point.name}`}
               aria-pressed={isSelected}
               onClick={() => onSelectPoint(point.pointId)}
-              style={{
-                backgroundColor: isDimmed ? "#94a3b8" : colors.dot,
-                borderColor: isSelected ? "white" : isDimmed ? "#e2e8f0" : colors.ring,
-                opacity: isDimmed ? 0.25 : 1,
-                boxShadow: shadow,
-              }}
+              style={{ opacity: isDimmed ? 0.25 : 1 }}
               className={cn(
-                "block rounded-full border-2 cursor-pointer transition-all duration-150",
-                isSelected
-                  ? "h-5 w-5 scale-125"
-                  : isFeatured
-                  ? "h-5 w-5 hover:scale-110"
-                  : "h-3 w-3 hover:scale-125",
+                "flex flex-col items-center cursor-pointer transition-all duration-150",
+                isSelected ? "scale-125" : isFeatured ? "hover:scale-110" : "hover:scale-125",
               )}
-            />
+            >
+              {/* circle dot */}
+              <span
+                style={{
+                  backgroundColor: isDimmed ? "#94a3b8" : colors.dot,
+                  borderColor: isSelected ? "white" : isDimmed ? "#e2e8f0" : colors.ring,
+                  boxShadow: shadow,
+                }}
+                className={cn(
+                  "block rounded-full border-2",
+                  isSelected || isFeatured ? "h-5 w-5" : "h-3 w-3",
+                )}
+              />
+              {/* map-pin tail only for entry point */}
+              {isEntry && (
+                <span
+                  style={{ borderTopColor: isDimmed ? "#94a3b8" : colors.dot }}
+                  className="block w-0 h-0 border-l-[5px] border-r-[5px] border-t-[7px] border-l-transparent border-r-transparent"
+                />
+              )}
+            </button>
           </div>
         );
       })}
