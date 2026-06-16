@@ -1,6 +1,6 @@
-import { toMockId } from "../data/id-mapping";
 import type { OnboardingStep } from "../types";
-import type { FlowView, OnboardingModule } from "../types/onboarding-flow";
+import type { ExplorationItem, FlowView, ItemType, OnboardingModule } from "../types/onboarding-flow";
+import { getOnboardingVisualTemplate } from "../data/onboarding-mock";
 
 function cloneModule(module: OnboardingModule): OnboardingModule {
   return {
@@ -13,24 +13,66 @@ export function cloneModules(modules: OnboardingModule[]): OnboardingModule[] {
   return modules.map(cloneModule);
 }
 
-export function applyProgressToModules(
-  modules: OnboardingModule[],
-  steps: OnboardingStep[],
-): OnboardingModule[] {
-  const statusByModuleId = new Map(
-    steps.map((step) => [toMockId(step.id), step.status]),
-  );
+export function applyProgressToModules(steps: OnboardingStep[]): OnboardingModule[] {
+  const sortedSteps = [...steps].sort((a, b) => a.order - b.order);
+  let hasUnlockedPending = false;
 
-  return cloneModules(modules).map((module) => {
-    const isCompleted = statusByModuleId.get(module.id) === "completed";
+  return sortedSteps.map((step) => {
+    const template = getOnboardingVisualTemplate(step.category);
+    const isCompleted = step.status === "completed";
+    const status = isCompleted ? "completed" : hasUnlockedPending ? "locked" : "available";
+    const reviewedContentIds = new Set(step.reviewedContentIds ?? []);
+
+    if (!isCompleted && !hasUnlockedPending) {
+      hasUnlockedPending = true;
+    }
+
+    let items: ExplorationItem[];
+    let preview: string[];
+
+    if (step.contents && step.contents.length > 0) {
+      // Use Firestore-stored contents when available
+      const sorted = [...step.contents].sort((a, b) => a.order - b.order);
+      items = sorted.map((content) => ({
+        id: content.id,
+        title: content.title,
+        description: content.description,
+        type: (content.type ?? "info") as ItemType,
+        seen: isCompleted || reviewedContentIds.has(content.id),
+        whatToDo: content.whatToDo,
+        whyItMatters: content.whyItMatters,
+        resourceSlug: content.resourceSlug,
+      }));
+      preview = sorted.slice(0, 3).map((c) => c.title);
+    } else {
+      // No contents in Firestore — show a single placeholder card; never fabricate
+      // institutional content from the visual template.
+      const placeholderId = `${step.id}:sin-contenido`;
+      items = [
+        {
+          id: placeholderId,
+          title: "Contenidos en preparación",
+          description: "Este módulo aún no tiene contenidos configurados.",
+          type: "info" as ItemType,
+          seen: isCompleted || reviewedContentIds.has(placeholderId),
+        },
+      ];
+      preview = [];
+    }
 
     return {
-      ...module,
-      status: isCompleted ? "completed" : "available",
-      items: module.items.map((item) => ({
-        ...item,
-        seen: isCompleted ? true : item.seen,
-      })),
+      id: step.id,
+      order: step.order,
+      title: step.title,
+      description: step.description,
+      category: step.category,
+      benefit: template.benefit,
+      closingMessage: template.closingMessage,
+      duration: template.duration,
+      preview,
+      items,
+      status,
+      resourceUrl: step.resourceUrl,
     };
   });
 }
@@ -41,8 +83,7 @@ export function findModuleIndexByStepId(
 ): number {
   if (!stepId) return -1;
 
-  const moduleId = toMockId(stepId);
-  return modules.findIndex((module) => module.id === moduleId);
+  return modules.findIndex((module) => module.id === stepId);
 }
 
 export function findFirstPendingModuleIndex(modules: OnboardingModule[]): number {
@@ -81,6 +122,7 @@ export function resolveInitialModuleIndex(
   return modules.length > 0 ? 0 : -1;
 }
 
-export function resolveInitialView(modules: OnboardingModule[]): FlowView {
-  return modules.length > 0 ? "intro" : "welcome";
+// Always shows the welcome hub so users see their progress before entering a module.
+export function resolveInitialView(_modules: OnboardingModule[]): FlowView {
+  return "welcome";
 }

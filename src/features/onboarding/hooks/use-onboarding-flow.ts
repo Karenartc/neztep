@@ -1,12 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ONBOARDING_MODULES } from "../data/onboarding-mock";
 import { useOnboarding } from "./use-onboarding";
 import type {
   OnboardingFlowState,
 } from "../types/onboarding-flow";
-import { toFirestoreId } from "../data/id-mapping";
 import {
   applyProgressToModules,
   cloneModules,
@@ -20,8 +18,8 @@ export function useOnboardingFlow() {
   const [initialStepId, setInitialStepId] = useState<string | null>(null);
   const [hasResolvedInitialStep, setHasResolvedInitialStep] = useState(false);
   const [state, setState] = useState<OnboardingFlowState>({
-    modules: cloneModules(ONBOARDING_MODULES),
-    currentModuleIndex: 0,
+    modules: [],
+    currentModuleIndex: -1,
     view: "welcome",
   });
 
@@ -34,7 +32,7 @@ export function useOnboardingFlow() {
   useEffect(() => {
     if (isLoading || !hasResolvedInitialStep) return;
 
-    const modules = applyProgressToModules(ONBOARDING_MODULES, progress?.steps ?? []);
+    const modules = applyProgressToModules(progress?.steps ?? []);
     const currentModuleIndex = resolveInitialModuleIndex(modules, initialStepId);
 
     setState({
@@ -47,7 +45,7 @@ export function useOnboardingFlow() {
   const syncSelectedModule = useCallback(
     (moduleId: string) => {
       const params = new URLSearchParams(window.location.search);
-      params.set("step", toFirestoreId(moduleId));
+      params.set("step", moduleId);
       window.history.replaceState({}, "", `${window.location.pathname}?${params.toString()}`);
     },
     [],

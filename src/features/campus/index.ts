@@ -8,6 +8,5 @@ export type {
   CampusBuilding,
   CampusService,
   FilterChip,
-  PointCategory,
   PointOfInterest,
 } from "./types";

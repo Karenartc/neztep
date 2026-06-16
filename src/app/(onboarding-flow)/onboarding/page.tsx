@@ -45,8 +45,7 @@ export default function OnboardingPage() {
   const completeModule = useCallback(async () => {
     try {
       if (currentModule) {
-        const { toFirestoreId } = await import("@/features/onboarding/data/id-mapping");
-        await onboardingClient.markStepCompleted(toFirestoreId(currentModule.id));
+        await onboardingClient.markStepCompleted(currentModule.id);
       }
 
       completeModuleBase();
@@ -54,6 +53,18 @@ export default function OnboardingPage() {
       console.error("[onboarding completeModule]", error);
     }
   }, [currentModule, completeModuleBase]);
+
+  // Persist content review in Firestore while updating local state immediately
+  const handleMarkSeen = useCallback(async (itemId: string) => {
+    markSeen(itemId);
+    try {
+      if (currentModule) {
+        await onboardingClient.markContentReviewed(currentModule.id, itemId);
+      }
+    } catch (error) {
+      console.error("[onboarding handleMarkSeen]", error);
+    }
+  }, [currentModule, markSeen]);
 
   const { view, modules } = state;
 
@@ -123,7 +134,12 @@ export default function OnboardingPage() {
       <main className="flex-1 min-w-0 overflow-y-auto">
         <div className="mx-auto max-w-2xl px-4 py-6 pt-20 sm:px-6 sm:py-8 md:pt-10">
           {view === "welcome" && (
-            <OnboardingWelcome onStart={startJourney} />
+            <OnboardingWelcome
+              onStart={startJourney}
+              completedCount={completedCount}
+              totalModules={totalModules}
+              nextModuleTitle={currentModule?.title}
+            />
           )}
 
           {view === "intro" && currentModule && (
@@ -139,7 +155,7 @@ export default function OnboardingPage() {
               module={currentModule}
               totalModules={totalModules}
               exploredCount={exploredCount}
-              onSeen={markSeen}
+              onSeen={handleMarkSeen}
               onComplete={completeModule}
               onBack={goBackToIntro}
             />
@@ -151,6 +167,7 @@ export default function OnboardingPage() {
               closingMessage={currentModule.closingMessage}
               completedCount={completedCount}
               totalModules={totalModules}
+              nextModuleName={nextModule?.title}
               onContinue={continueToNext}
             />
           )}

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { GraduationCap, Heart, UserRound } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DashboardHeader } from "./DashboardHeader";
 import { ProgressSummaryCard } from "./ProgressSummaryCard";
@@ -9,43 +8,13 @@ import { PendingTasksCard } from "./PendingTasksCard";
 import { UpcomingEventsCard } from "./UpcomingEventsCard";
 import { NezBotHelpCard } from "./NezBotHelpCard";
 import { CampusPreviewGrid } from "./CampusPreviewGrid";
-import { RecommendedSection } from "./RecommendedSection";
 import type {
   CampusPoint,
   CampusPointCategory,
   PendingTask,
-  RecommendedItem,
   StudentDashboardSummary,
   UpcomingEvent,
 } from "../types";
-
-// Static items — never change, not API data
-const RECOMMENDED_ITEMS: RecommendedItem[] = [
-  {
-    id: "rec-1",
-    title: "Completa tu perfil",
-    description: "Añade tus intereses y mejora las recomendaciones.",
-    ctaLabel: "Ir ahora",
-    href: "/profile",
-    icon: UserRound,
-  },
-  {
-    id: "rec-2",
-    title: "Conoce tu carrera",
-    description: "Módulo recomendado para nuevos estudiantes.",
-    ctaLabel: "Continuar",
-    href: "/onboarding",
-    icon: GraduationCap,
-  },
-  {
-    id: "rec-3",
-    title: "Servicios de apoyo",
-    description: "Descubre servicios de bienestar y acompañamiento.",
-    ctaLabel: "Ver más",
-    href: "/resources",
-    icon: Heart,
-  },
-];
 
 // ─── API types ─────────────────────────────────────────────────────────────────
 
@@ -70,6 +39,7 @@ interface ApiStep {
 interface ApiEvent {
   id: string;
   title: string;
+  description?: string;
   startDate: string | null;
   location?: string;
 }
@@ -152,10 +122,14 @@ export function DashboardClientPage() {
           }));
         setPendingTasks(pending);
 
-        // Upcoming events
+        // Upcoming events — show next 3 by date
         const apiEvents: ApiEvent[] = eventsData?.events ?? [];
+        const now = new Date();
+        const upcoming = apiEvents
+          .filter((e) => e.startDate == null || new Date(e.startDate) >= now)
+          .slice(0, 3);
         setEvents(
-          apiEvents.map((e): UpcomingEvent => {
+          upcoming.map((e): UpcomingEvent => {
             const { date, time } = formatEventDate(e.startDate);
             return {
               id: e.id,
@@ -163,9 +137,10 @@ export function DashboardClientPage() {
               date,
               time,
               category: "event",
-              eventType: e.location ?? "Evento",
+              eventType: e.location ?? "",
               status: "upcoming",
-              href: "#",
+              description: e.description,
+              isoDate: e.startDate ?? undefined,
             };
           }),
         );
@@ -235,10 +210,7 @@ export function DashboardClientPage() {
       {/* 4. Campus preview */}
       <CampusPreviewGrid points={campusPoints} />
 
-      {/* 5. Recommended — always static */}
-      <RecommendedSection items={RECOMMENDED_ITEMS} />
-
-      {/* 6. NezBot — full width */}
+      {/* 5. NezBot — full width */}
       <NezBotHelpCard />
     </main>
   );

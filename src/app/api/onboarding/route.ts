@@ -31,11 +31,27 @@ export async function GET(req: NextRequest) {
       progressSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
     );
 
-    const steps = stepsSnap.docs.map((d) => ({
-      id: d.id,
-      ...d.data(),
-      userStatus: progressMap.get(d.id) ?? "pending",
-    }));
+    // Build reviewedContentIds per stepId from userProgress
+    const reviewedMap = new Map<string, string[]>();
+    for (const doc of progressSnap.docs) {
+      const data = doc.data() as { stepId?: string; reviewedContentIds?: string[] };
+      if (data.stepId && Array.isArray(data.reviewedContentIds)) {
+        const existing = reviewedMap.get(data.stepId) ?? [];
+        // Merge arrays in case of multiple docs per step (deduplication via Set)
+        const merged = Array.from(new Set([...existing, ...data.reviewedContentIds]));
+        reviewedMap.set(data.stepId, merged);
+      }
+    }
+
+    const steps = stepsSnap.docs.map((d) => {
+      const data = d.data();
+      return {
+        id: d.id,
+        ...data,
+        userStatus: progressMap.get(d.id) ?? "pending",
+        reviewedContentIds: reviewedMap.get(d.id) ?? [],
+      };
+    });
 
     return NextResponse.json({
       steps,
@@ -74,16 +90,29 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Paso no encontrado." }, { status: 404 });
     }
 
-    // Check for existing progress to avoid duplicates
-    const existingProgress = await institutionRef
+    // Check for existing progress
+    const existingProgressSnap = await institutionRef
       .collection("userProgress")
       .where("userId", "==", uid)
       .where("stepId", "==", stepId)
       .limit(1)
       .get();
 
-    if (!existingProgress.empty) {
-      // Already completed, return ok
+    if (!existingProgressSnap.empty) {
+      const existingDoc = existingProgressSnap.docs[0];
+      const existingStatus = existingDoc.data().status as string;
+
+      if (existingStatus === "completed") {
+        return NextResponse.json({ ok: true });
+      }
+
+      // Update in_progress doc to completed
+      await existingDoc.ref.update({
+        status: "completed",
+        completedAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+
       return NextResponse.json({ ok: true });
     }
 
@@ -92,8 +121,10 @@ export async function POST(req: NextRequest) {
       institutionId,
       stepId,
       status: "completed",
+      reviewedContentIds: [],
       completedAt: FieldValue.serverTimestamp(),
       createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
 
     return NextResponse.json({ ok: true });

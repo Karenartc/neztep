@@ -1,10 +1,9 @@
-import Link from "next/link";
-import { Building2, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import {
   LANDING_SIDEBAR_ITEMS,
   LANDING_SNAPSHOT_CARDS,
 } from "@/components/landing/landing-data";
-import { Button } from "@/components/ui/button";
+import { DemoRequestModal } from "@/components/landing/demo-request-modal";
 
 /**
  * Renders the landing hero and product snapshot preview.
@@ -33,12 +32,7 @@ export function LandingHero() {
           </p>
 
           <div className="mb-10 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link href="/register">
-                <Building2 aria-hidden="true" className="h-[18px] w-[18px]" />
-                Solicitar demo institucional
-              </Link>
-            </Button>
+            <DemoRequestModal />
           </div>
         </div>
 

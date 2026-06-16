@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarDays, CalendarX2, ChevronRight } from "lucide-react";
+import { CalendarDays, CalendarX2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarModal } from "./CalendarModal";
+import { EventDetailModal } from "./EventDetailModal";
 import type { UpcomingEvent } from "../types";
 
 interface UpcomingEventsCardProps {
@@ -12,7 +13,8 @@ interface UpcomingEventsCardProps {
 }
 
 export function UpcomingEventsCard({ events }: UpcomingEventsCardProps) {
-  const [modalOpen, setModalOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<UpcomingEvent | null>(null);
 
   return (
     <>
@@ -28,49 +30,62 @@ export function UpcomingEventsCard({ events }: UpcomingEventsCardProps) {
               <p className="text-xs text-text-secondary">La institución aún no ha publicado eventos.</p>
             </div>
           ) : (
-            <>
-              <ul className="space-y-1" role="list">
-                {events.map((event) => (
-                  <li key={event.id}>
-                    <Link
-                      className="flex items-center gap-3 rounded-md p-2 transition-colors hover:bg-muted"
-                      href={event.href ?? "#"}
-                    >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent">
-                        <CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-text-primary">
-                          {event.title}
-                        </p>
-                        <p className="text-xs text-text-secondary">
-                          {event.eventType} · {event.date} · {event.time}
-                        </p>
-                      </div>
-                      <ChevronRight
-                        aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-text-secondary"
-                      />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            <ul className="space-y-1" role="list">
+              {events.map((event) => (
+                <li key={event.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedEvent(event)}
+                    className="flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-muted"
+                  >
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-accent">
+                      <CalendarDays aria-hidden="true" className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium text-text-primary">
+                        {event.title}
+                      </p>
+                      <p className="text-xs text-text-secondary">
+                        {[event.eventType, event.date, event.time]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <Link
+              href="/events"
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              Ver todos los eventos
+            </Link>
+            {events.length > 0 && (
               <button
                 type="button"
-                onClick={() => setModalOpen(true)}
-                className="mt-3 text-sm font-medium text-primary hover:underline"
+                onClick={() => setCalendarOpen(true)}
+                className="text-sm text-text-secondary hover:underline"
               >
                 Ver calendario
               </button>
-            </>
-          )}
+            )}
+          </div>
         </CardContent>
       </Card>
 
       <CalendarModal
         events={events}
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        open={calendarOpen}
+        onClose={() => setCalendarOpen(false)}
+      />
+
+      <EventDetailModal
+        event={selectedEvent}
+        onClose={() => setSelectedEvent(null)}
       />
     </>
   );

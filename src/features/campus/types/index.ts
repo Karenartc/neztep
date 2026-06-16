@@ -2,40 +2,31 @@ export type BuildingCategory =
   | "academic"
   | "administrative"
   | "services"
-  | "recreation"
-  | "health";
-
-export type PointCategory =
-  | "services"
-  | "classrooms"
-  | "food"
+  | "wellness"
   | "health"
-  | "printing"
-  | "parking";
+  | "sports"
+  | "campus";
 
-export type ActiveFilter = "all" | PointCategory;
+export type ActiveFilter = "all" | BuildingCategory;
 
-export interface CampusBuilding {
+export interface FilterChip {
   id: string;
-  name: string;
-  description: string;
+  label: string;
   category: BuildingCategory;
-  address: string;
-  institutionId: string;
 }
 
-/** Maps to the pointsOfInterest BFF collection. */
 export interface PointOfInterest {
   pointId: string;
   institutionId: string;
   name: string;
   description: string;
   category: BuildingCategory;
-  building: string;
-  floor: number;
-  latitude: number;
-  longitude: number;
+  building: string | null;
+  floor: number | null;
+  mapX?: number;
+  mapY?: number;
   isActive: boolean;
+  isFeatured?: boolean;
 }
 
 export interface CampusService {
@@ -47,14 +38,11 @@ export interface BuildingDetail {
   letter: string;
   name: string;
   category: string;
+  building: string | null;
+  floor: number | null;
   description: string;
-  scheduleLabel: string;
   scheduleHours: string;
-  services: CampusService[];
 }
 
-export interface FilterChip {
-  id: string;
-  label: string;
-  category: PointCategory;
-}
+/** Legacy alias kept for dashboard feature compatibility. */
+export type CampusBuilding = PointOfInterest;

@@ -4,9 +4,9 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import {
-  Bell,
   BookOpen,
   Bot,
+  CalendarDays,
   GraduationCap,
   Home,
   MapPin,
@@ -14,12 +14,12 @@ import {
 } from "lucide-react";
 import { Sidebar } from "@/components/layout/sidebar";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import type { NavigationItem } from "@/types/design-system";
 
 const APP_NAV: NavigationItem[] = [
   { label: "Inicio", href: "/dashboard", icon: Home },
   { label: "Onboarding", href: "/onboarding", icon: GraduationCap },
+  { label: "Eventos", href: "/events", icon: CalendarDays },
   { label: "Campus", href: "/campus", icon: MapPin },
   { label: "Centro de información", href: "/resources", icon: BookOpen },
   { label: "NezBot", href: "/chatbot", icon: Bot },
@@ -62,9 +62,6 @@ export function AppNav() {
         />
 
         <div className="flex items-center gap-1">
-          <Button aria-label="Ver notificaciones" size="icon" variant="ghost">
-            <Bell aria-hidden="true" className="h-4 w-4" />
-          </Button>
           <Avatar name="Estudiante Sede" />
         </div>
       </header>

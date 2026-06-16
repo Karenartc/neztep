@@ -9,6 +9,7 @@ import { NextModuleUnlocked } from "../components/NextModuleUnlocked";
 import { OnboardingProgressSummary } from "../components/OnboardingProgressSummary";
 import { OnboardingNav } from "../components/OnboardingNav";
 import { ONBOARDING_MODULES } from "../data/onboarding-mock";
+import type { ExplorationItem, OnboardingModule } from "../types/onboarding-flow";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -30,158 +31,113 @@ vi.mock("next/image", () => ({
 const mockModule = ONBOARDING_MODULES[0];
 const mockModuleAllSeen = {
   ...mockModule,
-  items: mockModule.items.map((i) => ({ ...i, seen: true })),
+  items: mockModule.items.map((item) => ({ ...item, seen: true })),
 };
 
-// ─── OnboardingNav ───────────────────────────────────────────────────────────
-
 describe("OnboardingNav", () => {
-  it("renders all module titles on hover-expand structure", () => {
-    render(
-      <OnboardingNav
-        modules={ONBOARDING_MODULES}
-        completedCount={0}
-        currentModuleIndex={0}
-      />,
-    );
-    expect(screen.getByText("Conoce tu institución")).toBeInTheDocument();
-    expect(screen.getByText("¡Ya estás listo!")).toBeInTheDocument();
-  });
-
-  it("shows completed count in progress footer", () => {
+  it("renders module titles and progress", () => {
     render(
       <OnboardingNav
         modules={ONBOARDING_MODULES}
         completedCount={1}
-        currentModuleIndex={1}
-      />,
-    );
-    expect(screen.getByText("1 de 6 completados")).toBeInTheDocument();
-  });
-
-  it("renders the progress bar", () => {
-    render(
-      <OnboardingNav
-        modules={ONBOARDING_MODULES}
-        completedCount={0}
         currentModuleIndex={0}
       />,
     );
+
+    expect(screen.getByText(/Conoce tu instit/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ya estas listo/i)).toBeInTheDocument();
+    expect(screen.getByText("1 de 6 completados")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
-
-  it("renders link back to dashboard", () => {
-    render(
-      <OnboardingNav
-        modules={ONBOARDING_MODULES}
-        completedCount={0}
-        currentModuleIndex={0}
-      />,
-    );
-    expect(screen.getByRole("link", { name: /Volver al inicio/i })).toBeInTheDocument();
-  });
 });
-
-// ─── OnboardingWelcome ───────────────────────────────────────────────────────
 
 describe("OnboardingWelcome", () => {
-  it("renders the welcome message", () => {
-    render(<OnboardingWelcome onStart={vi.fn()} />);
-    expect(screen.getByText(/Bienvenido a Neztep/i)).toBeInTheDocument();
-    expect(screen.getByText(/Nos alegra acompañarte/i)).toBeInTheDocument();
-  });
-
-  it("renders duration information", () => {
-    render(<OnboardingWelcome onStart={vi.fn()} />);
-    expect(screen.getByText(/10 minutos/i)).toBeInTheDocument();
-  });
-
-  it("calls onStart when CTA is clicked", async () => {
+  it("renders welcome copy and calls onStart when user has no progress", async () => {
     const onStart = vi.fn();
     render(<OnboardingWelcome onStart={onStart} />);
-    await userEvent.click(screen.getByRole("button", { name: /Comenzar recorrido/i }));
+
+    expect(screen.getByText(/Bienvenido a tu ruta de inicio universitaria/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /Comenzar mi ruta/i }));
     expect(onStart).toHaveBeenCalledOnce();
   });
-});
 
-// ─── OnboardingModuleIntro ───────────────────────────────────────────────────
-
-describe("OnboardingModuleIntro", () => {
-  it("renderiza el módulo actual", () => {
+  it("shows returning copy and progress when user has completed steps", () => {
     render(
-      <OnboardingModuleIntro module={mockModule} totalModules={6} onStart={vi.fn()} />,
-    );
-    expect(screen.getByText("Conoce tu institución")).toBeInTheDocument();
-    expect(screen.getByText(/Antes de comenzar tus clases/i)).toBeInTheDocument();
-  });
-
-  it("muestra el badge de paso", () => {
-    render(
-      <OnboardingModuleIntro module={mockModule} totalModules={6} onStart={vi.fn()} />,
-    );
-    expect(screen.getByText("Paso 1 de 6")).toBeInTheDocument();
-  });
-
-  it("muestra duración estimada", () => {
-    render(
-      <OnboardingModuleIntro module={mockModule} totalModules={6} onStart={vi.fn()} />,
-    );
-    expect(screen.getByText("3 minutos")).toBeInTheDocument();
-  });
-
-  it("muestra los bullets de preview", () => {
-    render(
-      <OnboardingModuleIntro module={mockModule} totalModules={6} onStart={vi.fn()} />,
-    );
-    expect(
-      screen.getByText("Misión institucional y valores"),
-    ).toBeInTheDocument();
-  });
-
-  it("llama onStart al hacer clic en Continuar", async () => {
-    const onStart = vi.fn();
-    render(<OnboardingModuleIntro module={mockModule} totalModules={6} onStart={onStart} />);
-    await userEvent.click(screen.getByRole("button", { name: /Continuar/i }));
-    expect(onStart).toHaveBeenCalledOnce();
-  });
-});
-
-// ─── OnboardingExploration ───────────────────────────────────────────────────
-
-describe("OnboardingExploration", () => {
-  it("renderiza los contenidos del módulo", () => {
-    render(
-      <OnboardingExploration
-        module={mockModule}
+      <OnboardingWelcome
+        onStart={vi.fn()}
+        completedCount={2}
         totalModules={6}
-        exploredCount={0}
-        onSeen={vi.fn()}
-        onComplete={vi.fn()}
-        onBack={vi.fn()}
+        nextModuleTitle="Entiende tus procesos"
       />,
     );
-    expect(
-      screen.getByText("Carta de bienvenida del rector"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Misión y valores institucionales")).toBeInTheDocument();
-    expect(screen.getByText("Carnet digital estudiantil")).toBeInTheDocument();
+
+    expect(screen.getByText(/Continúa tu ruta universitaria/i)).toBeInTheDocument();
+    expect(screen.getByText(/Has completado 2 de 6 actividades/i)).toBeInTheDocument();
+    expect(screen.getByText(/Entiende tus procesos/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continuar con mi ruta/i })).toBeInTheDocument();
   });
 
-  it("muestra la barra de progreso de exploración", () => {
+  it("shows progress bar when totalModules > 0", () => {
     render(
-      <OnboardingExploration
-        module={mockModule}
-        totalModules={6}
-        exploredCount={0}
-        onSeen={vi.fn()}
-        onComplete={vi.fn()}
-        onBack={vi.fn()}
-      />,
+      <OnboardingWelcome onStart={vi.fn()} completedCount={1} totalModules={4} />,
     );
+
     expect(screen.getByRole("progressbar")).toBeInTheDocument();
   });
+});
 
-  it("permite marcar contenidos como explorados", async () => {
+describe("OnboardingModuleIntro", () => {
+  it("renders the current module with mission language", () => {
+    render(<OnboardingModuleIntro module={mockModule} totalModules={6} onStart={vi.fn()} />);
+
+    expect(screen.getByText(/Conoce tu instit/i)).toBeInTheDocument();
+    expect(screen.getByText(/Antes de comenzar tus clases/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mision institucional y valores/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tu próxima misión/i)).toBeInTheDocument();
+  });
+
+  it("shows benefit section when module has benefit", () => {
+    render(<OnboardingModuleIntro module={mockModule} totalModules={6} onStart={vi.fn()} />);
+
+    expect(screen.getByText(/Por qué importa/i)).toBeInTheDocument();
+  });
+
+  it("shows completed label when module is already done", () => {
+    const completedModule = { ...mockModule, status: "completed" as const };
+    render(<OnboardingModuleIntro module={completedModule} totalModules={6} onStart={vi.fn()} />);
+
+    expect(screen.getByText(/Ya completaste este paso/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Revisar actividad/i })).toBeInTheDocument();
+  });
+
+  it("shows updated resource label text", () => {
+    const moduleWithResource = { ...mockModule, resourceUrl: "/demo-resource/induccion" };
+    render(<OnboardingModuleIntro module={moduleWithResource} totalModules={6} onStart={vi.fn()} />);
+
+    expect(screen.getByText(/Abrir recurso de apoyo/i)).toBeInTheDocument();
+  });
+});
+
+describe("OnboardingExploration", () => {
+  it("renders visual items from the module template", () => {
+    render(
+      <OnboardingExploration
+        module={mockModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Carta de bienvenida del rector/i)).toBeInTheDocument();
+    expect(screen.getByText(/Mision y valores institucionales/i)).toBeInTheDocument();
+    expect(screen.getByText(/Carnet digital estudiantil/i)).toBeInTheDocument();
+  });
+
+  it("marks items using correct item ids", async () => {
     const onSeen = vi.fn();
     render(
       <OnboardingExploration
@@ -193,13 +149,31 @@ describe("OnboardingExploration", () => {
         onBack={vi.fn()}
       />,
     );
+
     await userEvent.click(
       screen.getByRole("button", { name: /Carta de bienvenida del rector/i }),
     );
-    expect(onSeen).toHaveBeenCalledWith("i1-1");
+    await userEvent.click(screen.getByRole("button", { name: /Ya lo revisé/i }));
+
+    expect(onSeen).toHaveBeenCalledWith("welcome-letter");
   });
 
-  it("deshabilita Finalizar módulo cuando no todo está explorado", () => {
+  it("enables completion once all items are explored", () => {
+    render(
+      <OnboardingExploration
+        module={mockModuleAllSeen}
+        totalModules={6}
+        exploredCount={3}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: /Marcar módulo como completado/i })).not.toBeDisabled();
+  });
+
+  it("disables completion button when not all items explored", () => {
     render(
       <OnboardingExploration
         module={mockModule}
@@ -210,130 +184,243 @@ describe("OnboardingExploration", () => {
         onBack={vi.fn()}
       />,
     );
-    expect(screen.getByRole("button", { name: /Continuar/i })).toBeDisabled();
+
+    expect(screen.getByRole("button", { name: /Marcar módulo como completado/i })).toBeDisabled();
+    expect(screen.getByText(/Revisa todos los contenidos de este módulo/i)).toBeInTheDocument();
   });
 
-  it("habilita Finalizar módulo cuando todo está explorado", () => {
+  it("shows updated resource link label", () => {
+    const moduleWithResource = { ...mockModule, resourceUrl: "/demo-resource/induccion" };
     render(
       <OnboardingExploration
-        module={mockModuleAllSeen}
+        module={moduleWithResource}
         totalModules={6}
-        exploredCount={3}
+        exploredCount={0}
         onSeen={vi.fn()}
         onComplete={vi.fn()}
         onBack={vi.fn()}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: /Finalizar módulo/i }),
-    ).not.toBeDisabled();
+
+    expect(screen.getByRole("link", { name: /Abrir recurso de apoyo/i })).toBeInTheDocument();
   });
 
-  it("llama onComplete al finalizar", async () => {
+  it("shows whatToDo steps when present in item", async () => {
+    const itemWithDetails: ExplorationItem = {
+      id: "test-item",
+      title: "Sistema académico",
+      description: "Portal para revisar notas.",
+      type: "info",
+      seen: false,
+      whatToDo: ["Ingresa al portal.", "Revisa tu horario."],
+      whyItMatters: "Organiza tu vida universitaria.",
+    };
+    const richModule: OnboardingModule = {
+      ...mockModule,
+      items: [itemWithDetails],
+    };
+
+    render(
+      <OnboardingExploration
+        module={richModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /Sistema académico/i }));
+
+    expect(screen.getByText(/Qué debes hacer/i)).toBeInTheDocument();
+    expect(screen.getByText(/Ingresa al portal/i)).toBeInTheDocument();
+    expect(screen.getByText(/Por qué importa/i)).toBeInTheDocument();
+    expect(screen.getByText(/Organiza tu vida universitaria/i)).toBeInTheDocument();
+  });
+
+  it("shows resource slug link inside card when present", async () => {
+    const itemWithSlug: ExplorationItem = {
+      id: "test-item",
+      title: "Correo institucional",
+      description: "Canal oficial de comunicación.",
+      type: "document",
+      seen: false,
+      resourceSlug: "correo-institucional",
+    };
+    const richModule: OnboardingModule = {
+      ...mockModule,
+      items: [itemWithSlug],
+    };
+
+    render(
+      <OnboardingExploration
+        module={richModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: /Correo institucional/i }));
+
+    const resourceLinks = screen.getAllByRole("link", { name: /Abrir recurso de apoyo/i });
+    const cardLink = resourceLinks.find(
+      (el) => el.getAttribute("href") === "/demo-resource/correo-institucional",
+    );
+    expect(cardLink).toBeTruthy();
+  });
+
+  it("shows Revisado badge and not Ya lo revisé when item is seen", async () => {
+    const seenItem: ExplorationItem = {
+      id: "test-item",
+      title: "Carta de bienvenida",
+      description: "Mensaje de bienvenida.",
+      type: "info",
+      seen: true,
+    };
+    const moduleWithSeen: OnboardingModule = {
+      ...mockModule,
+      items: [seenItem],
+    };
+
+    render(
+      <OnboardingExploration
+        module={moduleWithSeen}
+        totalModules={6}
+        exploredCount={1}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Revisado")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ya lo revisé/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("OnboardingCompletion", () => {
+  it("renders the completion state with new copy", () => {
+    render(
+      <OnboardingCompletion
+        moduleName="Conoce tu institucion"
+        closingMessage={mockModule.closingMessage}
+        onContinue={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Excelente trabajo/i)).toBeInTheDocument();
+    expect(screen.getByText(/Conoce tu instit/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continuar con mi ruta/i })).toBeInTheDocument();
+  });
+
+  it("shows next module recommendation when provided", () => {
+    render(
+      <OnboardingCompletion
+        moduleName="Conoce tu institucion"
+        closingMessage={mockModule.closingMessage}
+        completedCount={1}
+        totalModules={6}
+        nextModuleName="Descubre tus plataformas"
+        onContinue={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Siguiente recomendación/i)).toBeInTheDocument();
+    expect(screen.getByText(/Descubre tus plataformas/i)).toBeInTheDocument();
+    expect(screen.getByText(/Has completado 1 de 6 actividades/i)).toBeInTheDocument();
+  });
+});
+
+describe("NextModuleUnlocked", () => {
+  it("renders the next module with mission CTA", () => {
+    render(
+      <NextModuleUnlocked
+        module={ONBOARDING_MODULES[1]}
+        totalModules={6}
+        onStart={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Descubre tus plataformas/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continuar con mi ruta/i })).toBeInTheDocument();
+  });
+});
+
+describe("OnboardingProgressSummary", () => {
+  it("renders overall progress", () => {
+    render(<OnboardingProgressSummary completedCount={1} totalModules={6} />);
+
+    expect(screen.getByText("Tu progreso general")).toBeInTheDocument();
+    expect(screen.getByText(/1 de 6.*completados/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ir a mi ruta/i })).toBeInTheDocument();
+  });
+});
+
+// ─── flow-state: fallback controlado cuando step.contents está vacío ──────────
+
+describe("OnboardingExploration — sin contents en Firestore", () => {
+  const emptyModule: OnboardingModule = {
+    ...ONBOARDING_MODULES[0],
+    items: [
+      {
+        id: "step-001:sin-contenido",
+        title: "Contenidos en preparación",
+        description: "Este módulo aún no tiene contenidos configurados.",
+        type: "info",
+        seen: false,
+      },
+    ],
+    preview: [],
+  };
+
+  it("muestra el mensaje placeholder cuando items viene del fallback controlado", () => {
+    render(
+      <OnboardingExploration
+        module={emptyModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Contenidos en preparación/i)).toBeInTheDocument();
+    expect(screen.getByText(/Este módulo aún no tiene contenidos configurados/i)).toBeInTheDocument();
+  });
+
+  it("no muestra títulos de cards del mock visual cuando contents está vacío", () => {
+    render(
+      <OnboardingExploration
+        module={emptyModule}
+        totalModules={6}
+        exploredCount={0}
+        onSeen={vi.fn()}
+        onComplete={vi.fn()}
+        onBack={vi.fn()}
+      />,
+    );
+    // These are mock content titles that must NOT appear when Firestore has no contents
+    expect(screen.queryByText(/Carta de bienvenida del rector/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Misión y valores institucionales/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Carnet digital estudiantil/i)).not.toBeInTheDocument();
+  });
+
+  it("permite completar el módulo después de marcar el placeholder como revisado", async () => {
     const onComplete = vi.fn();
     render(
       <OnboardingExploration
-        module={mockModuleAllSeen}
+        module={{ ...emptyModule, items: [{ ...emptyModule.items[0], seen: true }] }}
         totalModules={6}
-        exploredCount={3}
+        exploredCount={1}
         onSeen={vi.fn()}
         onComplete={onComplete}
         onBack={vi.fn()}
       />,
     );
-    await userEvent.click(screen.getByRole("button", { name: /Finalizar módulo/i }));
-    expect(onComplete).toHaveBeenCalledOnce();
-  });
-});
-
-// ─── OnboardingCompletion ────────────────────────────────────────────────────
-
-describe("OnboardingCompletion", () => {
-  it("muestra mensaje de celebración al completar el módulo", () => {
-    render(
-      <OnboardingCompletion
-        moduleName="Conoce tu institución"
-        closingMessage={mockModule.closingMessage}
-        onContinue={vi.fn()}
-      />,
-    );
-    expect(screen.getByText("¡Excelente!")).toBeInTheDocument();
-    expect(screen.getByText(/Has completado el módulo/i)).toBeInTheDocument();
-    expect(screen.getByText("Conoce tu institución")).toBeInTheDocument();
-  });
-
-  it("muestra el mensaje de cierre del módulo", () => {
-    render(
-      <OnboardingCompletion
-        moduleName="Conoce tu institución"
-        closingMessage={mockModule.closingMessage}
-        onContinue={vi.fn()}
-      />,
-    );
-    expect(screen.getByText(mockModule.closingMessage)).toBeInTheDocument();
-  });
-
-  it("llama onContinue al hacer clic en continuar", async () => {
-    const onContinue = vi.fn();
-    render(
-      <OnboardingCompletion
-        moduleName="Conoce tu institución"
-        closingMessage={mockModule.closingMessage}
-        onContinue={onContinue}
-      />,
-    );
-    await userEvent.click(
-      screen.getByRole("button", { name: /Continuar recorrido/i }),
-    );
-    expect(onContinue).toHaveBeenCalledOnce();
-  });
-});
-
-// ─── NextModuleUnlocked ──────────────────────────────────────────────────────
-
-describe("NextModuleUnlocked", () => {
-  const nextModule = ONBOARDING_MODULES[1];
-
-  it("muestra el siguiente módulo desbloqueado", () => {
-    render(
-      <NextModuleUnlocked module={nextModule} totalModules={6} onStart={vi.fn()} />,
-    );
-    expect(screen.getByText("Descubre tus plataformas")).toBeInTheDocument();
-    expect(screen.getByText(/Nuevo módulo disponible/i)).toBeInTheDocument();
-  });
-
-  it("llama onStart al comenzar el módulo siguiente", async () => {
-    const onStart = vi.fn();
-    render(<NextModuleUnlocked module={nextModule} totalModules={6} onStart={onStart} />);
-    await userEvent.click(screen.getByRole("button", { name: /Comenzar módulo/i }));
-    expect(onStart).toHaveBeenCalledOnce();
-  });
-});
-
-// ─── OnboardingProgressSummary ───────────────────────────────────────────────
-
-describe("OnboardingProgressSummary", () => {
-  it("muestra progreso general", () => {
-    render(<OnboardingProgressSummary completedCount={1} totalModules={6} />);
-    expect(screen.getByText("Tu progreso general")).toBeInTheDocument();
-    expect(screen.getByText("1 de 6 módulos completados")).toBeInTheDocument();
-    expect(screen.getByText("16%")).toBeInTheDocument();
-  });
-
-  it("muestra mensaje positivo", () => {
-    render(<OnboardingProgressSummary completedCount={1} totalModules={6} />);
-    expect(screen.getByText(/¡Vas muy bien!/i)).toBeInTheDocument();
-  });
-
-  it("muestra la barra de progreso", () => {
-    render(<OnboardingProgressSummary completedCount={1} totalModules={6} />);
-    expect(
-      screen.getByRole("progressbar", { name: /Progreso general/i }),
-    ).toBeInTheDocument();
-  });
-
-  it("renders link to dashboard", () => {
-    render(<OnboardingProgressSummary completedCount={1} totalModules={6} />);
-    expect(screen.getByRole("link", { name: /Ir a mi ruta/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Marcar módulo como completado/i })).not.toBeDisabled();
   });
 });

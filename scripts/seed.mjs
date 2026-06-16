@@ -2,7 +2,43 @@ import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { readFileSync } from "fs";
 
-// Lee las variables de entorno manualmente
+import { institutions } from "./seed-data/institutions.mjs";
+import { campuses } from "./seed-data/campuses.mjs";
+import { careers } from "./seed-data/careers.mjs";
+import { onboardingSteps } from "./seed-data/onboarding-steps.mjs";
+import { institutionalContent } from "./seed-data/institutional-content.mjs";
+import { faqChatbot } from "./seed-data/faq-chatbot.mjs";
+import { pointsOfInterest } from "./seed-data/points-of-interest.mjs";
+import { getEvents } from "./seed-data/events.mjs";
+import { getDemoUsers } from "./seed-data/demo-users.mjs";
+import { buildDemoProgress } from "./seed-data/demo-progress.mjs";
+import { getSupportRequests } from "./seed-data/support-requests.mjs";
+import { getAuditLogs } from "./seed-data/audit-logs.mjs";
+
+// ── Configuración ────────────────────────────────────────────────────────────
+
+const DEMO_INSTITUTION_IDS = ["inst-demo-001", "inst-demo-002", "inst-demo-003"];
+
+const SUBCOLLECTIONS = [
+  "campuses",
+  "careers",
+  "onboardingSteps",
+  "institutionalContent",
+  "faqChatbot",
+  "pointsOfInterest",
+  "events",
+  "users",
+  "userProgress",
+  "supportRequests",
+  "auditLogs",
+];
+
+const args = process.argv.slice(2);
+const doReset = args.includes("--reset");
+const withDemoUsers = args.includes("--with-demo-users");
+
+// ── Firebase Admin ────────────────────────────────────────────────────────────
+
 const env = readFileSync(".env.local", "utf-8")
   .split("\n")
   .reduce((acc, line) => {
@@ -21,405 +57,226 @@ initializeApp({
 
 const db = getFirestore();
 
-async function seed() {
-  console.log("🌱 Iniciando seed de Firestore...");
+// ── Helpers ───────────────────────────────────────────────────────────────────
 
-  const institutionId = "inst-demo-001";
-  const institutionRef = db.collection("institutions").doc(institutionId);
+async function batchWrite(writes) {
+  const BATCH_SIZE = 400;
+  for (let i = 0; i < writes.length; i += BATCH_SIZE) {
+    const batch = db.batch();
+    writes.slice(i, i + BATCH_SIZE).forEach(({ ref, data }) => batch.set(ref, data));
+    await batch.commit();
+  }
+}
 
-  // ══════════════════════════════════════════
-  // 1. INSTITUCIÓN
-  // ══════════════════════════════════════════
-  await institutionRef.set({
-    institutionId,
-    name: "Universidad Demo",
-    type: "universidad",
-    status: "active",
+async function deleteCollection(colRef) {
+  let remaining = true;
+  while (remaining) {
+    const snap = await colRef.limit(400).get();
+    if (snap.empty) { remaining = false; break; }
+    const batch = db.batch();
+    snap.docs.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+  }
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────────
+
+async function resetDemoInstitutions() {
+  console.log("🗑  Borrando instituciones demo...");
+  for (const instId of DEMO_INSTITUTION_IDS) {
+    const instRef = db.collection("institutions").doc(instId);
+    const instSnap = await instRef.get();
+    if (!instSnap.exists) continue;
+
+    for (const sub of SUBCOLLECTIONS) {
+      await deleteCollection(instRef.collection(sub));
+    }
+    await instRef.delete();
+    console.log(`   ✓ Eliminada: ${instId}`);
+  }
+}
+
+// ── Seed por institución ──────────────────────────────────────────────────────
+
+async function seedInstitution(inst) {
+  const instRef = db.collection("institutions").doc(inst.id);
+  await instRef.set({
+    institutionId: inst.id,
+    name: inst.name,
+    type: inst.type,
+    status: inst.status,
+    city: inst.city ?? null,
+    region: inst.region ?? null,
+    website: inst.website ?? null,
+    supportEmail: inst.supportEmail ?? null,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+}
+
+async function seedSubcollection(instId, collectionName, items) {
+  if (!items.length) return;
+  const instRef = db.collection("institutions").doc(instId);
+  const writes = items.map((item) => {
+    const { id, institutionId: _institutionId, ...rest } = item;
+    return {
+      ref: instRef.collection(collectionName).doc(id),
+      data: {
+        ...rest,
+        institutionId: instId,
+        createdAt: rest.createdAt ?? FieldValue.serverTimestamp(),
+        updatedAt: rest.updatedAt ?? FieldValue.serverTimestamp(),
+      },
+    };
   });
-  console.log("✅ Institution creada");
+  await batchWrite(writes);
+}
 
-  // ══════════════════════════════════════════
-  // 2. SEDES (subcolección campuses)
-  // ══════════════════════════════════════════
-  const campuses = [
-    { id: "campus-001", name: "Sede Central", address: "Av. Principal 1234", status: "active" },
-    { id: "campus-002", name: "Sede Norte", address: "Calle Norte 567", status: "active" },
-  ];
+// ── Demo users y progress ─────────────────────────────────────────────────────
 
-  for (const campus of campuses) {
-    await institutionRef.collection("campuses").doc(campus.id).set({
-      ...campus,
-      institutionId,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  }
-  console.log("✅ Campuses creados");
+async function seedDemoUsersAndProgress(now) {
+  const users = getDemoUsers(now);
+  const progress = buildDemoProgress(users, now);
+  const requests = getSupportRequests(users.map((u) => u.uid), now);
+  const logs = getAuditLogs(users.map((u) => u.uid), "admin-demo-001", now);
 
-  // ══════════════════════════════════════════
-  // 3. CARRERAS (subcolección careers)
-  // ══════════════════════════════════════════
-  const careers = [
-    { id: "career-001", name: "Ingeniería en Informática", campusId: "campus-001", status: "active" },
-    { id: "career-002", name: "Ingeniería Civil", campusId: "campus-001", status: "active" },
-    { id: "career-003", name: "Psicología", campusId: "campus-002", status: "active" },
-    { id: "career-004", name: "Administración de Empresas", campusId: "campus-002", status: "active" },
-  ];
+  const instRef = db.collection("institutions").doc("inst-demo-001");
 
-  for (const career of careers) {
-    await institutionRef.collection("careers").doc(career.id).set({
-      ...career,
-      institutionId,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  }
-  console.log("✅ Careers creadas");
+  // Users
+  const userWrites = users.map((u) => {
+    const { uid, ...rest } = u;
+    return {
+      ref: instRef.collection("users").doc(uid),
+      data: { userId: uid, ...rest },
+    };
+  });
+  await batchWrite(userWrites);
+  console.log(`   ✓ ${users.length} usuarios demo creados`);
 
-  // ══════════════════════════════════════════
-  // 4. ONBOARDING STEPS
-  // ══════════════════════════════════════════
-  const steps = [
-    {
-      id: "step-001",
-      title: "Conoce tu institución",
-      description: "Antes de comenzar tus clases, conoce los recursos y apoyos disponibles para ti.",
-      order: 1,
-      category: "institucion",
-      isRequired: true,
-      status: "active",
-    },
-    {
-      id: "step-002",
-      title: "Descubre tus plataformas",
-      description: "Aprende a utilizar las herramientas digitales clave para tu vida académica.",
-      order: 2,
-      category: "plataformas",
-      isRequired: true,
-      status: "active",
-    },
-    {
-      id: "step-003",
-      title: "Entiende tus procesos",
-      description: "Comprende los procesos académicos y administrativos que marcarán tu recorrido.",
-      order: 3,
-      category: "procesos",
-      isRequired: true,
-      status: "active",
-    },
-    {
-      id: "step-004",
-      title: "Explora tu campus",
-      description: "Ubica los espacios y servicios presenciales más importantes para tu día a día.",
-      order: 4,
-      category: "campus",
-      isRequired: true,
-      status: "active",
-    },
-    {
-      id: "step-005",
-      title: "Encuentra apoyo",
-      description: "Descubre los servicios de acompañamiento académico, emocional y estudiantil.",
-      order: 5,
-      category: "apoyo",
-      isRequired: false,
-      status: "active",
-    },
-    {
-      id: "step-006",
-      title: "¡Ya estás listo!",
-      description: "Finaliza personalizando tu perfil estudiantil para comenzar tu experiencia completa en Neztep.",
-      order: 6,
-      category: "perfil",
-      isRequired: false,
-      status: "active",
-    },
-  ];
+  // Progress
+  const progressWrites = progress.map((p) => {
+    const { id, ...rest } = p;
+    return {
+      ref: instRef.collection("userProgress").doc(id),
+      data: rest,
+    };
+  });
+  await batchWrite(progressWrites);
+  console.log(`   ✓ ${progress.length} registros de progreso creados`);
 
-  for (const step of steps) {
-    await institutionRef.collection("onboardingSteps").doc(step.id).set({
-      ...step,
-      institutionId,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  }
-  console.log("✅ Onboarding steps creados");
+  // Support requests
+  const supportWrites = requests.map((r) => {
+    const { id, ...rest } = r;
+    return {
+      ref: instRef.collection("supportRequests").doc(id),
+      data: rest,
+    };
+  });
+  await batchWrite(supportWrites);
+  console.log(`   ✓ ${requests.length} solicitudes de soporte creadas`);
 
-  // ══════════════════════════════════════════
-  // 5. CONTENIDO INSTITUCIONAL
-  // ══════════════════════════════════════════
-  const content = [
-    {
-      id: "content-001",
-      title: "Reglamento Estudiantil",
-      description: "Normas y reglamentos que rigen la vida académica.",
-      category: "reglamentos",
-      contentType: "documento",
-      url: "https://universidad-demo.cl/reglamento",
-      isActive: true,
-    },
-    {
-      id: "content-002",
-      title: "Calendario Académico 2025",
-      description: "Fechas importantes del semestre: clases, exámenes y feriados.",
-      category: "académico",
-      contentType: "documento",
-      url: "https://universidad-demo.cl/calendario",
-      isActive: true,
-    },
-    {
-      id: "content-003",
-      title: "Portal del Estudiante",
-      description: "Accede a tus notas, horarios e inscripción de ramos.",
-      category: "digital",
-      contentType: "enlace",
-      url: "https://portal.universidad-demo.cl",
-      isActive: true,
-    },
-    {
-      id: "content-004",
-      title: "Correo Institucional",
-      description: "Cómo activar y usar tu correo @universidad-demo.cl",
-      category: "digital",
-      contentType: "guía",
-      url: "https://universidad-demo.cl/correo",
-      isActive: true,
-    },
-    {
-      id: "content-005",
-      title: "Becas y Beneficios",
-      description: "Información sobre becas, créditos y beneficios disponibles.",
-      category: "beneficios",
-      contentType: "documento",
-      url: "https://universidad-demo.cl/becas",
-      isActive: true,
-    },
-    {
-      id: "content-006",
-      title: "Centro de Apoyo Estudiantil",
-      description: "Atención psicológica, orientación vocacional y apoyo al bienestar estudiantil.",
-      category: "bienestar",
-      contentType: "enlace",
-      url: "https://universidad-demo.cl/bienestar",
-      isActive: true,
-    },
-  ];
+  // Audit logs
+  const logWrites = logs.map((l) => {
+    const { id, ...rest } = l;
+    return {
+      ref: instRef.collection("auditLogs").doc(id),
+      data: rest,
+    };
+  });
+  await batchWrite(logWrites);
+  console.log(`   ✓ ${logs.length} registros de auditoría creados`);
+}
 
-  for (const item of content) {
-    await institutionRef.collection("institutionalContent").doc(item.id).set({
-      ...item,
-      institutionId,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  }
-  console.log("✅ Institutional content creado");
+// ── Main ──────────────────────────────────────────────────────────────────────
 
-  // ══════════════════════════════════════════
-  // 6. FAQ CHATBOT
-  // ══════════════════════════════════════════
-  const faqs = [
-    {
-      id: "faq-001",
-      question: "¿Cómo activo mi correo institucional?",
-      answer: "Ingresa a correo.universidad-demo.cl con tu RUT como usuario y tu fecha de nacimiento como contraseña inicial (DDMMAAAA). Al ingresar por primera vez, el sistema te pedirá cambiarla.",
-      category: "digital",
-      keywords: ["correo", "email", "institucional", "activar"],
-      isActive: true,
-    },
-    {
-      id: "faq-002",
-      question: "¿Dónde veo mis horarios de clases?",
-      answer: "Tus horarios están disponibles en el Portal del Estudiante, en la sección 'Mi Horario'. Accede con tu RUT y contraseña institucional.",
-      category: "académico",
-      keywords: ["horario", "clases", "portal", "ramos"],
-      isActive: true,
-    },
-    {
-      id: "faq-003",
-      question: "¿Cómo llego a la biblioteca?",
-      answer: "La biblioteca está ubicada en el Edificio B, piso 1. Está abierta de lunes a viernes de 8:00 a 20:00 y los sábados de 9:00 a 14:00.",
-      category: "campus",
-      keywords: ["biblioteca", "libros", "ubicación", "horario"],
-      isActive: true,
-    },
-    {
-      id: "faq-004",
-      question: "¿Qué hago si tengo problemas con mi matrícula?",
-      answer: "Dirígete a la Dirección de Registro Académico, ubicada en el Edificio A, oficina 101. También puedes escribir a matricula@universidad-demo.cl o llamar al interno 1234.",
-      category: "administrativo",
-      keywords: ["matrícula", "inscripción", "registro", "problema"],
-      isActive: true,
-    },
-    {
-      id: "faq-005",
-      question: "¿Cómo postulo a una beca?",
-      answer: "Las postulaciones a becas se realizan a través del Portal del Estudiante en la sección 'Beneficios'. El período de postulación es durante las primeras 3 semanas de cada semestre.",
-      category: "beneficios",
-      keywords: ["beca", "beneficio", "postular", "ayuda económica"],
-      isActive: true,
-    },
-    {
-      id: "faq-006",
-      question: "¿Existe psicólogo o apoyo en salud mental?",
-      answer: "Sí, contamos con el Centro de Apoyo Estudiantil (CAE) que ofrece atención psicológica gratuita. Puedes agendar hora en el Edificio C, oficina 205 o al interno 5678.",
-      category: "bienestar",
-      keywords: ["psicólogo", "salud mental", "apoyo", "bienestar"],
-      isActive: true,
-    },
-    {
-      id: "faq-007",
-      question: "¿Dónde puedo almorzar en el campus?",
-      answer: "El casino estudiantil está en el Edificio D, piso 1. También hay un café en la Biblioteca. Los estudiantes con beca de alimentación pueden comer gratis presentando su credencial.",
-      category: "campus",
-      keywords: ["casino", "almuerzo", "comida", "café"],
-      isActive: true,
-    },
-    {
-      id: "faq-008",
-      question: "¿Cómo obtengo mi credencial estudiantil?",
-      answer: "Dirígete a la oficina de Registro Académico con tu cédula de identidad y comprobante de matrícula. La credencial se entrega en 3 días hábiles.",
-      category: "administrativo",
-      keywords: ["credencial", "carnet", "estudiante", "identificación"],
-      isActive: true,
-    },
-  ];
-
-  for (const faq of faqs) {
-    await institutionRef.collection("faqChatbot").doc(faq.id).set({
-      ...faq,
-      institutionId,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  }
-  console.log("✅ FAQ Chatbot creado");
-
-  // ══════════════════════════════════════════
-  // 7. POINTS OF INTEREST
-  // ══════════════════════════════════════════
-  const points = [
-    {
-      id: "poi-001",
-      name: "Biblioteca Central",
-      description: "Acceso a libros, computadores y salas de estudio.",
-      category: "académico",
-      building: "B",
-      floor: 1,
-      latitude: -33.4569,
-      longitude: -70.6483,
-      isActive: true,
-    },
-    {
-      id: "poi-002",
-      name: "Registro Académico",
-      description: "Trámites de matrícula, certificados y documentos académicos.",
-      category: "administrativo",
-      building: "A",
-      floor: 1,
-      latitude: -33.4571,
-      longitude: -70.6480,
-      isActive: true,
-    },
-    {
-      id: "poi-003",
-      name: "Casino Estudiantil",
-      description: "Servicio de alimentación para estudiantes.",
-      category: "servicios",
-      building: "D",
-      floor: 1,
-      latitude: -33.4574,
-      longitude: -70.6478,
-      isActive: true,
-    },
-    {
-      id: "poi-004",
-      name: "Centro de Apoyo Estudiantil",
-      description: "Atención psicológica, orientación vocacional y apoyo académico.",
-      category: "bienestar",
-      building: "C",
-      floor: 2,
-      latitude: -33.4567,
-      longitude: -70.6486,
-      isActive: true,
-    },
-    {
-      id: "poi-005",
-      name: "Dirección de Finanzas",
-      description: "Pagos de arancel, becas y beneficios económicos.",
-      category: "administrativo",
-      building: "A",
-      floor: 2,
-      latitude: -33.4571,
-      longitude: -70.6480,
-      isActive: true,
-    },
-  ];
-
-  for (const point of points) {
-    await institutionRef.collection("pointsOfInterest").doc(point.id).set({
-      ...point,
-      institutionId,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
-  }
-  console.log("✅ Points of interest creados");
-
-  // ══════════════════════════════════════════
-  // 8. EVENTS
-  // ══════════════════════════════════════════
+async function seed() {
   const now = Date.now();
-  const week = 7 * 24 * 60 * 60 * 1000;
-  const events = [
-    {
-      id: "event-001",
-      title: "Semana de Inducción",
-      description: "Ceremonia de bienvenida para estudiantes nuevos",
-      startDate: new Date(now + week),
-      endDate: new Date(now + week),
-      location: "Auditorio principal",
-      status: "published",
-    },
-    {
-      id: "event-002",
-      title: "Feria de Servicios",
-      description: "Conoce todos los servicios disponibles para estudiantes",
-      startDate: new Date(now + 2 * week),
-      endDate: new Date(now + 2 * week),
-      location: "Patio central",
-      status: "published",
-    },
-    {
-      id: "event-003",
-      title: "Taller de Plataformas Institucionales",
-      description: "Aprende a usar el portal académico y correo institucional",
-      startDate: new Date(now + 3 * week),
-      endDate: new Date(now + 3 * week),
-      location: "Sala de computación, Edificio B",
-      status: "published",
-    },
-  ];
 
-  for (const event of events) {
-    await institutionRef.collection("events").doc(event.id).set({
-      ...event,
-      institutionId,
-      createdAt: FieldValue.serverTimestamp(),
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+  console.log("\n🌱 Neztep — Seed de Firestore");
+  console.log(`   --reset: ${doReset}`);
+  console.log(`   --with-demo-users: ${withDemoUsers}\n`);
+
+  if (doReset) {
+    await resetDemoInstitutions();
+    console.log();
   }
-  console.log("✅ Events creados");
 
-  console.log("\n🎉 Seed completado exitosamente.");
-  console.log(`\n📌 institutionId para usar en el registro: inst-demo-001`);
+  // 1. Instituciones
+  console.log("📋 Creando instituciones...");
+  for (const inst of institutions) {
+    await seedInstitution(inst);
+    console.log(`   ✓ ${inst.id}: ${inst.name}`);
+  }
+
+  // 2. Sedes
+  console.log("\n🏢 Creando sedes (campuses)...");
+  for (const instId of DEMO_INSTITUTION_IDS) {
+    const items = campuses.filter((c) => c.institutionId === instId);
+    await seedSubcollection(instId, "campuses", items);
+  }
+  console.log(`   ✓ ${campuses.length} sedes totales`);
+
+  // 3. Carreras
+  console.log("\n🎓 Creando carreras...");
+  for (const instId of DEMO_INSTITUTION_IDS) {
+    const items = careers.filter((c) => c.institutionId === instId);
+    await seedSubcollection(instId, "careers", items);
+  }
+  console.log(`   ✓ ${careers.length} carreras totales`);
+
+  // 4. Onboarding steps
+  console.log("\n📝 Creando pasos de onboarding...");
+  for (const instId of DEMO_INSTITUTION_IDS) {
+    const items = onboardingSteps.filter((s) => s.institutionId === instId);
+    await seedSubcollection(instId, "onboardingSteps", items);
+  }
+  console.log(`   ✓ ${onboardingSteps.length} pasos totales`);
+
+  // 5. Contenido institucional
+  console.log("\n📚 Creando contenido institucional...");
+  for (const instId of DEMO_INSTITUTION_IDS) {
+    const items = institutionalContent.filter((c) => c.institutionId === instId);
+    await seedSubcollection(instId, "institutionalContent", items);
+  }
+  console.log(`   ✓ ${institutionalContent.length} recursos totales`);
+
+  // 6. FAQ Chatbot
+  console.log("\n💬 Creando FAQs del chatbot...");
+  await seedSubcollection("inst-demo-001", "faqChatbot", faqChatbot);
+  console.log(`   ✓ ${faqChatbot.length} FAQs`);
+
+  // 7. Puntos de interés
+  console.log("\n📍 Creando puntos de interés...");
+  await seedSubcollection("inst-demo-001", "pointsOfInterest", pointsOfInterest);
+  console.log(`   ✓ ${pointsOfInterest.length} puntos de interés`);
+
+  // 8. Eventos
+  console.log("\n📅 Creando eventos...");
+  const events = getEvents(now);
+  await seedSubcollection("inst-demo-001", "events", events);
+  console.log(`   ✓ ${events.length} eventos`);
+
+  // 9. Demo users (opcional)
+  if (withDemoUsers) {
+    console.log("\n👥 Creando usuarios demo y progreso...");
+    await seedDemoUsersAndProgress(now);
+  }
+
+  console.log("\n🎉 Seed completado exitosamente.\n");
+  console.log("📌 Instituciones creadas:");
+  institutions.forEach((i) => console.log(`   • ${i.id}: ${i.name} (${i.type})`));
+  console.log("\n📌 Para usar en registro: inst-demo-001 / inst-demo-002 / inst-demo-003");
+  if (withDemoUsers) {
+    console.log("📌 Distribución de progreso:");
+    console.log("   • 72 usuarios — onboarding completo (100%)");
+    console.log("   • 30 usuarios — onboarding parcial (1–5 pasos)");
+    console.log("   • 18 usuarios — sin iniciar");
+  }
+  console.log();
   process.exit(0);
 }
 
 seed().catch((err) => {
-  console.error("❌ Error en seed:", err);
+  console.error("\n❌ Error en seed:", err);
   process.exit(1);
 });

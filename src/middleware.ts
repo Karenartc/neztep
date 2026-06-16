@@ -2,11 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 
 const PUBLIC_ROUTES = ["/", "/login", "/register"];
 const ALWAYS_ALLOWED = [
-                        "/_next", 
-                        "/favicon.ico", 
+                        "/_next",
+                        "/favicon.ico",
                         "/api/auth",
                         "/api/test",
                         "/api/institutions",
+                        "/api/contact-demo",
                       ];
 
 export async function middleware(req: NextRequest) {

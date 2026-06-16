@@ -1,6 +1,4 @@
-import { Bell } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 
 interface DashboardHeaderProps {
   name?: string | null;
@@ -17,9 +15,6 @@ export function DashboardHeader({ name }: DashboardHeaderProps) {
         <p className="text-sm text-text-secondary">Bienvenido a tu ruta de integración</p>
       </div>
       <div className="hidden items-center gap-2 md:flex">
-        <Button aria-label="Ver notificaciones" size="icon" variant="ghost">
-          <Bell aria-hidden="true" className="h-4 w-4" />
-        </Button>
         <Avatar name={displayName} />
       </div>
     </header>

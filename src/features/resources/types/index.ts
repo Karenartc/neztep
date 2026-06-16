@@ -40,4 +40,5 @@ export interface ResourceItem {
   category: Exclude<FilterCategory, "all">;
   badge?: BadgeTone;
   href: string;
+  contentType?: string;
 }

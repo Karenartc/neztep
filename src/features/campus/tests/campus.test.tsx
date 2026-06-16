@@ -1,14 +1,15 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { CampusClientPage } from "../components/CampusClientPage";
 import { BuildingDetail } from "../components/BuildingDetail";
 import { BuildingsList } from "../components/BuildingsList";
-import { CampusMapPlaceholder } from "../components/CampusMapPlaceholder";
+import { CampusMap } from "../components/CampusMap";
 import {
   FILTER_CHIPS,
   MOCK_BUILDING_DETAILS,
   MOCK_POINTS_OF_INTEREST,
 } from "../data/campus-mock";
+import type { PointOfInterest } from "../types";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -20,6 +21,13 @@ vi.mock("next/link", () => ({
   }) => <a href={href}>{children}</a>,
 }));
 
+vi.mock("next/image", () => ({
+  default: ({ alt, ...props }: { alt: string; [k: string]: unknown }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img alt={alt} {...(props as React.ImgHTMLAttributes<HTMLImageElement>)} />
+  ),
+}));
+
 // ─── Fetch mock helpers ───────────────────────────────────────────────────────
 
 const MOCK_API_POINTS = [
@@ -27,33 +35,33 @@ const MOCK_API_POINTS = [
     id: "poi-001",
     name: "Edificio Central",
     description: "Secretaría y servicios académicos.",
-    category: "academic",
-    building: "A",
+    category: "administrativo",
+    building: "Edificio A",
     floor: 1,
-    latitude: -33.4569,
-    longitude: -70.6483,
+    mapX: 30,
+    mapY: 50,
     isActive: true,
   },
   {
     id: "poi-002",
     name: "Biblioteca",
     description: "Salas de estudio y recursos digitales.",
-    category: "academic",
-    building: "B",
+    category: "academico",
+    building: "Edificio B",
     floor: 1,
-    latitude: -33.4571,
-    longitude: -70.6490,
+    mapX: 55,
+    mapY: 40,
     isActive: true,
   },
   {
     id: "poi-003",
     name: "Bienestar",
     description: "Apoyo psicológico y orientación estudiantil.",
-    category: "health",
-    building: "E",
+    category: "bienestar",
+    building: "Edificio C",
     floor: 1,
-    latitude: -33.4573,
-    longitude: -70.6481,
+    mapX: 45,
+    mapY: 30,
     isActive: true,
   },
 ];
@@ -96,28 +104,32 @@ describe("CampusClientPage", () => {
     const group = screen.getByRole("group", { name: /filtrar por categoría/i });
     expect(group).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^todos$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^servicios$/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^aulas$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^académico$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^bienestar$/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /^salud$/i })).toBeInTheDocument();
   });
 
-  it("renderiza lista de edificios en la columna izquierda", async () => {
+  it("renderiza lista de puntos de interés en la columna izquierda", async () => {
     render(<CampusClientPage />);
     expect(
-      await screen.findByRole("region", { name: /edificios y espacios/i }),
+      await screen.findByRole("region", { name: /puntos de interés/i }),
     ).toBeInTheDocument();
   });
 
-  it("renderiza el mapa referencial en la columna central", async () => {
+  it("renderiza el mapa del campus en la columna central", async () => {
     render(<CampusClientPage />);
     expect(
-      await screen.findByRole("region", { name: /mapa referencial del campus/i }),
+      await screen.findByRole("region", { name: /mapa del campus/i }),
     ).toBeInTheDocument();
   });
 
-  it("renderiza el detalle del edificio seleccionado por defecto", async () => {
+  it("renderiza el panel contextual Descubre tu campus", () => {
     render(<CampusClientPage />);
-    // "Edificio Central" appears in both the list and the detail panel once loaded
+    expect(screen.getByText(/descubre tu campus/i)).toBeInTheDocument();
+  });
+
+  it("renderiza el detalle del punto seleccionado por defecto", async () => {
+    render(<CampusClientPage />);
     const matches = await screen.findAllByText("Edificio Central");
     expect(matches.length).toBeGreaterThanOrEqual(2);
   });
@@ -158,7 +170,7 @@ describe("CampusClientPage", () => {
 // ─── BuildingsList ────────────────────────────────────────────────────────────
 
 describe("BuildingsList", () => {
-  it("renderiza lista de edificios", () => {
+  it("renderiza lista de puntos de interés", () => {
     render(
       <BuildingsList
         points={MOCK_POINTS_OF_INTEREST}
@@ -166,7 +178,7 @@ describe("BuildingsList", () => {
         onSelectPoint={() => undefined}
       />,
     );
-    expect(screen.getByRole("region", { name: /edificios y espacios/i })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /puntos de interés/i })).toBeInTheDocument();
     expect(screen.getByText("Edificio Central")).toBeInTheDocument();
     expect(screen.getByText("Biblioteca")).toBeInTheDocument();
     expect(screen.getByText("Laboratorios")).toBeInTheDocument();
@@ -174,7 +186,7 @@ describe("BuildingsList", () => {
     expect(screen.getByText("Bienestar")).toBeInTheDocument();
   });
 
-  it("renderiza letras identificadoras A–E", () => {
+  it("renderiza letras identificadoras de edificio", () => {
     render(
       <BuildingsList
         points={MOCK_POINTS_OF_INTEREST}
@@ -182,60 +194,109 @@ describe("BuildingsList", () => {
         onSelectPoint={() => undefined}
       />,
     );
-    ["A", "B", "C", "D", "E"].forEach((letter) => {
+    // "Edificio A" → "A", "Edificio B" → "B", etc.
+    ["A", "B", "C"].forEach((letter) => {
       expect(screen.getAllByText(letter).length).toBeGreaterThan(0);
     });
   });
 });
 
-// ─── CampusMapPlaceholder ─────────────────────────────────────────────────────
+// ─── CampusMap ───────────────────────────────────────────────────────────────
 
-describe("CampusMapPlaceholder", () => {
-  it("renderiza mapa referencial", () => {
+describe("CampusMap", () => {
+  it("renderiza el mapa del campus con imagen de fondo", () => {
     render(
-      <CampusMapPlaceholder
+      <CampusMap
         points={MOCK_POINTS_OF_INTEREST}
         selectedPointId={MOCK_POINTS_OF_INTEREST[0].pointId}
         onSelectPoint={() => undefined}
       />,
     );
-    expect(
-      screen.getByRole("region", { name: /mapa referencial del campus/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /mapa del campus/i })).toBeInTheDocument();
+    expect(screen.getByAltText(/plano del campus/i)).toBeInTheDocument();
   });
 
-  it("renderiza marcadores A–E en el mapa", () => {
+  it("renderiza marcadores para cada POI", () => {
     render(
-      <CampusMapPlaceholder
+      <CampusMap
         points={MOCK_POINTS_OF_INTEREST}
         selectedPointId={MOCK_POINTS_OF_INTEREST[0].pointId}
         onSelectPoint={() => undefined}
       />,
     );
-    expect(
-      screen.getByRole("button", { name: /marcar edificio central/i }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /marcar biblioteca/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ver edificio central/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ver biblioteca/i })).toBeInTheDocument();
   });
 
   it("dimea marcadores fuera del filtro cuando visiblePointIds está activo", () => {
     const visibleSet = new Set(["poi-edcentral"]);
     render(
-      <CampusMapPlaceholder
+      <CampusMap
         points={MOCK_POINTS_OF_INTEREST}
         selectedPointId="poi-edcentral"
         onSelectPoint={() => undefined}
         visiblePointIds={visibleSet}
       />,
     );
-    // Edificio Central (visible) no debe tener clase de dimming
-    const visible = screen.getByRole("button", { name: /marcar edificio central/i });
-    expect(visible.className).not.toMatch(/opacity-30/);
-    // Biblioteca (no visible) debe tener clase de dimming
-    const dimmed = screen.getByRole("button", { name: /marcar biblioteca/i });
-    expect(dimmed.className).toMatch(/opacity-30/);
+    const visible = screen.getByRole("button", { name: /ver edificio central/i });
+    const dimmed = screen.getByRole("button", { name: /ver biblioteca/i });
+    // El marcador visible tiene opacidad plena; el dimmed tiene opacity:0.25
+    expect(visible.style.opacity).not.toBe("0.25");
+    expect(dimmed.style.opacity).toBe("0.25");
+  });
+
+  it("no renderiza marker si el POI no tiene mapX o mapY", () => {
+    const pointsConCoords: PointOfInterest[] = [
+      MOCK_POINTS_OF_INTEREST[0],
+      { ...MOCK_POINTS_OF_INTEREST[1], mapX: undefined, mapY: undefined },
+    ];
+    render(
+      <CampusMap
+        points={pointsConCoords}
+        selectedPointId={MOCK_POINTS_OF_INTEREST[0].pointId}
+        onSelectPoint={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("button", { name: /ver edificio central/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ver biblioteca/i })).not.toBeInTheDocument();
+  });
+
+  it("posiciona el marker usando las coordenadas del POI", () => {
+    const point: PointOfInterest = { ...MOCK_POINTS_OF_INTEREST[0], mapX: 42, mapY: 37 };
+    const { container } = render(
+      <CampusMap
+        points={[point]}
+        selectedPointId={point.pointId}
+        onSelectPoint={() => undefined}
+      />,
+    );
+    const wrapper = container.querySelector<HTMLElement>('[style*="left: 42%"]');
+    expect(wrapper).toBeTruthy();
+    expect(wrapper?.style.top).toBe("37%");
+  });
+
+  it("cambia posición del marker si cambian las coordenadas del POI", () => {
+    const pointA: PointOfInterest = { ...MOCK_POINTS_OF_INTEREST[0], mapX: 10, mapY: 20 };
+    const pointB: PointOfInterest = { ...MOCK_POINTS_OF_INTEREST[0], mapX: 70, mapY: 80 };
+
+    const { container, rerender } = render(
+      <CampusMap
+        points={[pointA]}
+        selectedPointId={pointA.pointId}
+        onSelectPoint={() => undefined}
+      />,
+    );
+    expect(container.querySelector('[style*="left: 10%"]')).toBeTruthy();
+
+    rerender(
+      <CampusMap
+        points={[pointB]}
+        selectedPointId={pointB.pointId}
+        onSelectPoint={() => undefined}
+      />,
+    );
+    expect(container.querySelector('[style*="left: 70%"]')).toBeTruthy();
+    expect(container.querySelector('[style*="left: 10%"]')).toBeFalsy();
   });
 });
 
@@ -244,16 +305,15 @@ describe("CampusMapPlaceholder", () => {
 describe("BuildingDetail", () => {
   const detail = MOCK_BUILDING_DETAILS[0]; // Edificio Central
 
-  it("renderiza detalle del edificio seleccionado", () => {
+  it("renderiza detalle del punto de interés seleccionado", () => {
     render(<BuildingDetail detail={detail} />);
     expect(
       screen.getByRole("region", { name: /detalle: edificio central/i }),
     ).toBeInTheDocument();
     expect(screen.getByText("Edificio Central")).toBeInTheDocument();
-    expect(screen.getByText("Académico")).toBeInTheDocument();
   });
 
-  it("renderiza descripción del edificio", () => {
+  it("renderiza descripción del punto", () => {
     render(<BuildingDetail detail={detail} />);
     expect(
       screen.getByText(/atención académica, oficinas administrativas/i),
@@ -262,17 +322,13 @@ describe("BuildingDetail", () => {
 
   it("renderiza horario", () => {
     render(<BuildingDetail detail={detail} />);
-    expect(screen.getByText("Lunes a viernes")).toBeInTheDocument();
-    expect(screen.getByText("08:00 - 19:00")).toBeInTheDocument();
+    expect(screen.getByText(/lunes a viernes/i)).toBeInTheDocument();
+    expect(screen.getByText(/08:00/i)).toBeInTheDocument();
   });
 
-  it("renderiza servicios disponibles como pills visuales", () => {
+  it("renderiza ubicación del edificio", () => {
     render(<BuildingDetail detail={detail} />);
-    expect(screen.getByText("Secretaría Académica")).toBeInTheDocument();
-    expect(screen.getByText("Impresiones")).toBeInTheDocument();
-    // Los servicios deben estar dentro de <li> como pills (inline-flex)
-    const listItems = screen.getAllByRole("listitem");
-    expect(listItems.length).toBeGreaterThanOrEqual(detail.services.length);
+    expect(screen.getByText(/edificio a/i)).toBeInTheDocument();
   });
 
   // ── Elementos eliminados del MVP ─────────────────────────────────────────
@@ -293,13 +349,150 @@ describe("BuildingDetail", () => {
 // ─── FILTER_CHIPS (datos mock) ────────────────────────────────────────────────
 
 describe("FILTER_CHIPS", () => {
-  it("contiene las 6 categorías requeridas", () => {
+  it("contiene las 7 categorías institucionales", () => {
     const labels = FILTER_CHIPS.map((c) => c.label);
+    expect(labels).toContain("Académico");
+    expect(labels).toContain("Administrativo");
     expect(labels).toContain("Servicios");
-    expect(labels).toContain("Aulas");
-    expect(labels).toContain("Comida");
+    expect(labels).toContain("Bienestar");
     expect(labels).toContain("Salud");
-    expect(labels).toContain("Impresión");
-    expect(labels).toContain("Estacionamientos");
+    expect(labels).toContain("Deportes");
+    expect(labels).toContain("Campus");
+  });
+});
+
+// ─── Prioridad de coordenadas (integración vía CampusClientPage) ──────────────
+
+describe("CampusClientPage — prioridad de coordenadas", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("usa mapX/mapY del API cuando son válidos", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            points: [
+              {
+                id: "poi-001",
+                name: "Punto Calibrado",
+                category: "academico",
+                mapX: 42,
+                mapY: 37,
+              },
+            ],
+          }),
+      }),
+    );
+    const { container } = render(<CampusClientPage />);
+    await screen.findByRole("button", { name: /ver punto calibrado/i });
+    const wrapper = container.querySelector<HTMLElement>('[style*="left: 42%"]');
+    expect(wrapper).toBeTruthy();
+    expect(wrapper?.style.top).toBe("37%");
+  });
+
+  it("no renderiza marker en el mapa si el POI carece de coordenadas", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            points: [
+              {
+                id: "poi-sin-coord",
+                name: "Sin Coordenadas",
+                category: "academico",
+              },
+            ],
+          }),
+      }),
+    );
+    render(<CampusClientPage />);
+    // Espera a que el estado de carga termine; el POI no tendrá marker
+    await vi.waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /ver sin coordenadas/i }),
+      ).not.toBeInTheDocument();
+    });
+  });
+});
+
+// ─── isFeatured desde Firestore ───────────────────────────────────────────────
+
+describe("CampusClientPage — isFeatured desde Firestore", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("muestra en la lista solo los POIs con isFeatured: true por defecto", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            points: [
+              { id: "poi-a", name: "Destacado A", category: "academico", mapX: 40, mapY: 40, isActive: true, isFeatured: true },
+              { id: "poi-b", name: "Normal B", category: "academico", mapX: 60, mapY: 60, isActive: true, isFeatured: false },
+            ],
+          }),
+      }),
+    );
+    render(<CampusClientPage />);
+    // Wait for data: the list region appears only after fetch resolves
+    const lista = await screen.findByRole("region", { name: /puntos de interés/i });
+    expect(lista).toHaveTextContent("Destacado A");
+    expect(lista).not.toHaveTextContent("Normal B");
+  });
+
+  it("muestra todos los POIs de la categoría al filtrar por categoría", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            points: [
+              { id: "poi-a", name: "Destacado A", category: "academico", mapX: 40, mapY: 40, isActive: true, isFeatured: true },
+              { id: "poi-b", name: "Normal B", category: "academico", mapX: 60, mapY: 60, isActive: true, isFeatured: false },
+            ],
+          }),
+      }),
+    );
+    render(<CampusClientPage />);
+    // Wait for data to load, then apply category filter
+    await screen.findByRole("region", { name: /puntos de interés/i });
+    fireEvent.click(screen.getByRole("button", { name: /^académico$/i }));
+    const lista = screen.getByRole("region", { name: /puntos de interés/i });
+    expect(lista).toHaveTextContent("Destacado A");
+    expect(lista).toHaveTextContent("Normal B");
+  });
+
+  it("usa los primeros 8 como destacados si ningún POI tiene isFeatured: true", async () => {
+    const points = Array.from({ length: 10 }, (_, i) => ({
+      id: `poi-${String(i).padStart(3, "0")}`,
+      name: `POI-FALLBACK-${i}`,
+      category: "academico",
+      mapX: 10 + i * 5,
+      mapY: 50,
+      isActive: true,
+      isFeatured: false,
+    }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ points }),
+      }),
+    );
+    render(<CampusClientPage />);
+    // Wait for data to load
+    const lista = await screen.findByRole("region", { name: /puntos de interés/i });
+    // First 8 appear in default view (fallback)
+    expect(lista).toHaveTextContent("POI-FALLBACK-0");
+    expect(lista).toHaveTextContent("POI-FALLBACK-7");
+    // POIs 8 and 9 are not featured by default
+    expect(lista).not.toHaveTextContent("POI-FALLBACK-8");
+    expect(lista).not.toHaveTextContent("POI-FALLBACK-9");
   });
 });

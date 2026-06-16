@@ -1,72 +1,99 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { BuildingDetail, PointOfInterest } from "../types";
+import type { BuildingCategory, BuildingDetail, PointOfInterest } from "../types";
 
 interface ApiPoint {
   id: string;
   name?: string;
   description?: string;
   category?: string;
-  building?: string;
-  floor?: number | string;
-  latitude?: number;
-  longitude?: number;
+  building?: string | null;
+  floor?: number | string | null;
+  mapX?: number;
+  mapY?: number;
+  isFeatured?: boolean;
   schedule?: string;
   [key: string]: unknown;
 }
 
-const CATEGORY_MAP: Record<string, PointOfInterest["category"]> = {
-  academic: "academic",
-  "académico": "academic",
-  academico: "academic",
+const CATEGORY_MAP: Record<string, BuildingCategory> = {
+  academic:       "academic",
+  "académico":    "academic",
+  academico:      "academic",
   administrative: "administrative",
   administrativo: "administrative",
-  services: "services",
-  servicios: "services",
-  health: "health",
-  bienestar: "health",
-  salud: "health",
-  recreation: "recreation",
-  "recreación": "recreation",
-  recreacion: "recreation",
+  services:       "services",
+  servicios:      "services",
+  digital:        "services",
+  health:         "health",
+  salud:          "health",
+  bienestar:      "wellness",
+  wellness:       "wellness",
+  recreation:     "wellness",
+  "recreación":   "wellness",
+  recreacion:     "wellness",
+  deportes:       "sports",
+  sports:         "sports",
+  campus:         "campus",
 };
 
-const DETAIL_CATEGORY_LABELS: Record<string, string> = {
-  academic: "Académico",
+const CATEGORY_LABELS: Record<BuildingCategory, string> = {
+  academic:       "Académico",
   administrative: "Administrativo",
-  services: "Servicios",
-  recreation: "Recreación",
-  health: "Salud",
+  services:       "Servicios",
+  wellness:       "Bienestar",
+  health:         "Salud",
+  sports:         "Deportes",
+  campus:         "Campus",
 };
 
-function toPointOfInterest(p: ApiPoint, institutionId: string): PointOfInterest {
+// Fallback coordinates used ONLY when Firestore returns null/undefined/invalid mapX or mapY.
+// Calibrated coords live in the seed (scripts/seed-data/points-of-interest.mjs).
+// Add entries here only for POIs that may lack coords in non-seed institutions.
+const MAP_COORD_FALLBACKS: Record<string, { mapX: number; mapY: number }> = {};
+
+function hasValidCoord(v: unknown): v is number {
+  return typeof v === "number" && v >= 0 && v <= 100;
+}
+
+function buildingLetter(building: string | null | undefined, name: string): string {
+  if (!building) return name[0].toUpperCase();
+  const parts = building.trim().split(/\s+/);
+  return (parts[parts.length - 1]?.[0] ?? building[0]).toUpperCase();
+}
+
+function toPointOfInterest(p: ApiPoint): PointOfInterest {
   const rawCategory = ((p.category as string) ?? "").toLowerCase();
   const rawFloor = p.floor;
+  const isFeatured = Boolean(p.isFeatured);
+  const fallback = MAP_COORD_FALLBACKS[p.id];
+
   return {
     pointId: p.id,
-    institutionId,
+    institutionId: "",
     name: (p.name as string) ?? "Punto",
     description: (p.description as string) ?? "",
     category: CATEGORY_MAP[rawCategory] ?? "services",
-    building: (p.building as string) ?? "?",
-    floor: typeof rawFloor === "number" ? rawFloor : parseInt(String(rawFloor ?? "1"), 10) || 1,
-    latitude: (p.latitude as number) ?? 0,
-    longitude: (p.longitude as number) ?? 0,
+    building: (p.building as string | null) ?? null,
+    floor: rawFloor == null ? null : (typeof rawFloor === "number" ? rawFloor : parseInt(String(rawFloor), 10) || 0),
+    mapX: hasValidCoord(p.mapX) ? p.mapX : fallback?.mapX,
+    mapY: hasValidCoord(p.mapY) ? p.mapY : fallback?.mapY,
     isActive: true,
+    isFeatured,
   };
 }
 
 function toDetail(p: PointOfInterest, apiPoint: ApiPoint): BuildingDetail {
   return {
     pointId: p.pointId,
-    letter: (p.building?.[0] ?? p.name[0]).toUpperCase(),
+    letter: buildingLetter(p.building, p.name),
     name: p.name,
-    category: DETAIL_CATEGORY_LABELS[p.category] ?? p.category,
+    category: CATEGORY_LABELS[p.category] ?? p.category,
+    building: p.building,
+    floor: p.floor,
     description: p.description,
-    scheduleLabel: "Horario",
-    scheduleHours: (apiPoint.schedule as string) ?? "Consultar en sitio",
-    services: [],
+    scheduleHours: (apiPoint.schedule as string) ?? "Consultar en recinto",
   };
 }
 
@@ -89,11 +116,19 @@ export function useCampus(): {
       .then((data) => {
         const apiPoints: ApiPoint[] = data.points ?? [];
         if (apiPoints.length > 0) {
-          const mapped = apiPoints.map((p) => toPointOfInterest(p, ""));
-          const mappedDetails = apiPoints.map((p, i) => toDetail(mapped[i], p));
-          setPoints(mapped);
+          const mapped = apiPoints.map(toPointOfInterest);
+          // If Firestore returns no featured POIs, treat the first 8 as featured
+          // so the default map view is never empty.
+          const anyFeatured = mapped.some((p) => p.isFeatured);
+          const finalMapped = anyFeatured
+            ? mapped
+            : mapped.map((p, i) => ({ ...p, isFeatured: i < 8 }));
+          const mappedDetails = apiPoints.map((p, i) => toDetail(finalMapped[i], p));
+          setPoints(finalMapped);
           setDetails(mappedDetails);
-          setSelectedPointId(mapped[0].pointId);
+          // Default selection: first featured point so it's visible in the default list view
+          const firstFeatured = finalMapped.find((p) => p.isFeatured) ?? finalMapped[0];
+          setSelectedPointId(firstFeatured.pointId);
         }
       })
       .catch(() => {})
