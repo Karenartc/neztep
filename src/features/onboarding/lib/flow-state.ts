@@ -123,7 +123,6 @@ export function resolveInitialModuleIndex(
 }
 
 // Always shows the welcome hub so users see their progress before entering a module.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function resolveInitialView(_modules: OnboardingModule[]): FlowView {
   return "welcome";
 }

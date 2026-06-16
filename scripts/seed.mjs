@@ -79,22 +79,6 @@ async function deleteCollection(colRef) {
   }
 }
 
-function ts(date) {
-  if (date instanceof Date) return date;
-  return FieldValue.serverTimestamp();
-}
-
-function docData(obj, extra = {}) {
-  const { id, ...rest } = obj;
-  const now = new Date();
-  return {
-    ...rest,
-    ...extra,
-    createdAt: obj.createdAt ?? FieldValue.serverTimestamp(),
-    updatedAt: obj.updatedAt ?? FieldValue.serverTimestamp(),
-  };
-}
-
 // ── Reset ─────────────────────────────────────────────────────────────────────
 
 async function resetDemoInstitutions() {
@@ -134,7 +118,7 @@ async function seedSubcollection(instId, collectionName, items) {
   if (!items.length) return;
   const instRef = db.collection("institutions").doc(instId);
   const writes = items.map((item) => {
-    const { id, institutionId, ...rest } = item;
+    const { id, institutionId: _institutionId, ...rest } = item;
     return {
       ref: instRef.collection(collectionName).doc(id),
       data: {

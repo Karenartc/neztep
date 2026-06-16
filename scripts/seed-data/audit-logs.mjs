@@ -40,7 +40,7 @@ export function getAuditLogs(userUids = [], adminUid = "admin-demo-001", now = D
     { id: "log-030", action: "admin.stats_viewed", entity: "admin", entityId: "inst-demo-001", performedBy: adminUid, details: "Panel de estadísticas consultado por administrador", daysAgo: 0, hoursAgo: 2 },
   ].map((log) => {
     const createdAt = new Date(now - log.daysAgo * day - log.hoursAgo * hour);
-    const { daysAgo, hoursAgo, ...rest } = log;
+    const { daysAgo: _daysAgo, hoursAgo: _hoursAgo, ...rest } = log;
     return { ...rest, institutionId: "inst-demo-001", createdAt };
   });
 }
