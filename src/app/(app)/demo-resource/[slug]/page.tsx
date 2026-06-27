@@ -244,28 +244,28 @@ const PAGES: Record<string, ResourcePage> = {
     title: "Bienestar Estudiantil — Servicios y Programas",
     category: "Bienestar",
     description:
-      "Conoce los programas de bienestar: salud, apoyo económico, orientación académica y actividades recreativas.",
+      "Punto de apoyo para orientacion, salud estudiantil, apoyo economico y derivacion cuando no sabes a quien acudir.",
     sections: [
       {
-        heading: "Servicios disponibles",
+        heading: "Cuando te puede ayudar",
         items: [
-          "Atención de enfermería y primeros auxilios",
-          "Orientación vocacional y psicológica",
-          "Apoyo económico de emergencia",
-          "Actividades deportivas y recreativas",
-          "Programa de mentores entre pares",
+          "Si te sientes perdida en tu primer dia y no sabes a que oficina ir.",
+          "Si necesitas apoyo socioeconomico, TNE o derivacion a otro servicio.",
+          "Si buscas orientacion psicologica o acompanamiento de adaptacion.",
+          "Si necesitas ubicar un servicio clave del campus sin seguir dando vueltas.",
         ],
       },
       {
-        heading: "Cómo solicitar atención",
+        heading: "Como solicitar atencion",
         items: [
-          "Pide hora en bienestar.umv.demo.cl o presencialmente",
-          "Primera atención de urgencia: sin cita previa, edificio C piso 1",
-          "Orientación psicológica: agenda hasta 5 días antes",
+          "Atencion presencial: Edificio C, piso 2.",
+          "Si es una duda rapida de primer dia, puedes acercarte sin cita.",
+          "Para apoyo psicologico o seguimiento, agenda desde bienestar.umv.demo.cl.",
+          "Si corresponde otro tramite, te derivan a Registro Academico, Enfermeria o Mesa de Ayuda TI.",
         ],
       },
     ],
-    contact: "Dirección de Bienestar — bienestar@umv.demo.cl",
+    contact: "Bienestar / CAE — bienestar@umv.demo.cl",
     schedule: "Lunes a viernes, 9:00 – 18:00 h",
     code: "BIEN-EST-003",
   },
@@ -333,6 +333,112 @@ const PAGES: Record<string, ResourcePage> = {
     contact: "Bienestar Estudiantil — bienestar@umv.demo.cl",
     schedule: "Lunes a viernes, 9:00 – 14:00 h",
     code: "TNE-UMV-2025",
+  },
+  "bienvenida-institucional": {
+    title: "Bienvenida institucional",
+    category: "Primer dia",
+    description:
+      "Guia breve para que Sofia se ubique en su primer dia: que revisar hoy, donde ver su horario y a quien pedir ayuda si se pierde.",
+    sections: [
+      {
+        heading: "Que revisar hoy",
+        items: [
+          "Confirma tu horario y sala en el Portal Academico antes de moverte por el campus.",
+          "Guarda los puntos clave: Registro Academico, Biblioteca, Bienestar / CAE y Mesa de Ayuda TI.",
+          "Revisa si hoy tienes actividad de induccion o bienvenida por carrera.",
+        ],
+      },
+      {
+        heading: "Plataformas que debes activar",
+        items: [
+          "Correo institucional para recibir avisos oficiales.",
+          "Portal Academico para horario, salas, notas y tramites.",
+          "Campus virtual si tu carrera ya habilito materiales o anuncios.",
+        ],
+      },
+      {
+        heading: "Si te pierdes o necesitas ayuda",
+        items: [
+          "Pregunta en Bienestar / CAE si necesitas orientacion general presencial.",
+          "Ve a Registro Academico si tu duda es de horario, salas o tramites.",
+          "Acude a Mesa de Ayuda TI si no puedes entrar al correo o al portal.",
+          "Guarda este recurso para usarlo durante tu primera semana.",
+        ],
+      },
+    ],
+    contact: "Orientacion primer dia — bienvenida@umv.demo.cl",
+    schedule: "Disponible durante toda la semana de induccion",
+    code: "BIENV-UMV-001",
+  },
+  "credencial-estudiantil": {
+    title: "Credencial Estudiantil UMV",
+    category: "Administrativo",
+    description:
+      "Donde retirar o revisar tu credencial y para que te servira durante tus primeros dias en el campus.",
+    sections: [
+      {
+        heading: "Donde encontrarla",
+        items: [
+          "Credencial digital: revisala en el Portal Academico, seccion Perfil.",
+          "Credencial fisica: retiro presencial en Registro Academico, Edificio A, piso 1.",
+          "Para retirarla presenta tu cedula de identidad o pasaporte vigente.",
+        ],
+      },
+      {
+        heading: "Para que la usaras",
+        items: [
+          "Para identificarte en Biblioteca Central y otros servicios del campus.",
+          "Para actividades de induccion y tramites de estudiante regular.",
+          "Para beneficios internos que requieren validar tu condicion de estudiante.",
+        ],
+      },
+      {
+        heading: "Si aun no aparece disponible",
+        items: [
+          "Verifica que tu matricula este confirmada en el sistema.",
+          "Espera hasta 72 horas habiles despues de activar tu cuenta institucional.",
+          "Si sigues sin verla, consulta en Registro Academico o escribe a credencial@umv.demo.cl.",
+        ],
+      },
+    ],
+    contact: "Registro Académico — credencial@umv.demo.cl",
+    schedule: "Lunes a viernes, 9:00 – 14:00 h",
+    code: "CRED-UMV-001",
+  },
+  "justificar-inasistencia": {
+    title: "Justificacion de inasistencia y certificados medicos",
+    category: "Academico",
+    description:
+      "Que plazo tienes, que documento debes subir y donde pedir ayuda si faltaste a clases por salud u otra causa justificada.",
+    sections: [
+      {
+        heading: "Plazo",
+        items: [
+          "Ingresa tu solicitud dentro de 48 horas habiles desde la inasistencia.",
+          "Si tu carrera pide respaldo adicional, subelo en la misma solicitud.",
+          "No esperes a fin de semana o cierre de mes para avisar.",
+        ],
+      },
+      {
+        heading: "Documentos",
+        items: [
+          "Certificado medico o documento de respaldo legible.",
+          "Fecha de la inasistencia y asignatura afectada.",
+          "Si faltaste a mas de una clase, incluye todas las fechas en la solicitud.",
+        ],
+      },
+      {
+        heading: "Canal y ubicacion",
+        items: [
+          "Canal principal: Portal Academico > Solicitudes > Justificar inasistencia.",
+          "Apoyo presencial: Registro Academico, Edificio A, piso 1.",
+          "Si la ausencia fue por salud y necesitas orientacion adicional, Enfermeria esta en Edificio A, piso 1.",
+        ],
+      },
+    ],
+    contact: "Registro Academico — registro@umv.demo.cl",
+    schedule: "Lunes a viernes, 9:00 – 14:00 h",
+    code: "JUST-INA-001",
   },
   "certificados": {
     title: "Certificados y Documentos Oficiales",
@@ -437,32 +543,30 @@ const PAGES: Record<string, ResourcePage> = {
     title: "Servicios del Campus",
     category: "Administrativo",
     description:
-      "Directorio de todos los servicios presenciales disponibles en el campus para estudiantes.",
+      "Ubica rapido los servicios presenciales que mas vas a necesitar durante tu primer dia en el campus.",
     sections: [
       {
-        heading: "Servicios académicos",
+        heading: "Para orientarte y estudiar",
         items: [
-          "Registro Académico — Edificio A, Piso 1",
-          "Biblioteca Central — Edificio D",
-          "Salas de estudio grupales — Biblioteca, niveles 2 y 3",
-          "Laboratorios de computación — Edificios B y E",
+          "Biblioteca Central — Edificio B, piso 1.",
+          "Registro Academico — Edificio A, piso 1.",
+          "Bienestar / CAE — Edificio C, piso 2.",
         ],
       },
       {
-        heading: "Servicios de bienestar",
+        heading: "Si necesitas ayuda o salud",
         items: [
-          "Enfermería y primeros auxilios — Edificio C, Piso 1",
-          "Psicología estudiantil — Edificio C, Piso 2",
-          "Casino universitario — Edificio F, Piso 1",
-          "Cafeterías — Edificios A, C y D",
+          "Mesa de Ayuda TI — Edificio A, piso 1.",
+          "Enfermeria — Edificio A, piso 1.",
+          "Bienestar / CAE — Edificio C, piso 2.",
         ],
       },
       {
-        heading: "Servicios digitales",
+        heading: "Para resolver lo practico",
         items: [
-          "Mesa de Ayuda TI — Edificio B, Piso 2",
-          "WiFi: UMV-Alumnos en todo el campus (contraseña en activación de correo)",
-          "Impresión y fotocopias — Edificios A, B y D",
+          "Casino Universitario — Edificio D, piso 1.",
+          "Si no sabes donde ir primero, parte por Registro Academico o Bienestar / CAE.",
+          "Estos puntos coinciden con el mapa del campus y el buscador de POI.",
         ],
       },
     ],

@@ -102,6 +102,16 @@ export const institutionalContent = [
     isActive: true,
   },
   {
+    id: "content-010b",
+    institutionId: "inst-demo-001",
+    title: "Justificacion de inasistencia y certificados medicos",
+    description: "Plazo, documentos y canal para justificar una inasistencia durante las primeras semanas de clases.",
+    category: "academico",
+    contentType: "guia",
+    url: "/demo-resource/justificar-inasistencia",
+    isActive: true,
+  },
+  {
     id: "content-011",
     institutionId: "inst-demo-001",
     title: "Centro de Apoyo Psicológico",

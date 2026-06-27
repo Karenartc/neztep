@@ -15,10 +15,13 @@ vi.mock("next/link", () => ({
   default: ({
     children,
     href,
+    ...rest
   }: {
     children: React.ReactNode;
     href: string;
-  }) => <a href={href}>{children}</a>,
+    target?: string;
+    rel?: string;
+  }) => <a href={href} {...rest}>{children}</a>,
 }));
 
 vi.mock("next/image", () => ({
@@ -93,7 +96,7 @@ describe("OnboardingModuleIntro", () => {
 
     expect(screen.getByText(/Conoce tu instit/i)).toBeInTheDocument();
     expect(screen.getByText(/Antes de comenzar tus clases/i)).toBeInTheDocument();
-    expect(screen.getByText(/Mision institucional y valores/i)).toBeInTheDocument();
+    expect(screen.getByText(/Credencial estudiantil/i)).toBeInTheDocument();
     expect(screen.getByText(/Tu próxima misión/i)).toBeInTheDocument();
   });
 
@@ -115,7 +118,7 @@ describe("OnboardingModuleIntro", () => {
     const moduleWithResource = { ...mockModule, resourceUrl: "/demo-resource/induccion" };
     render(<OnboardingModuleIntro module={moduleWithResource} totalModules={6} onStart={vi.fn()} />);
 
-    expect(screen.getByText(/Abrir recurso de apoyo/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Abrir recurso de apoyo/i })).toHaveAttribute("target", "_blank");
   });
 });
 
@@ -133,8 +136,8 @@ describe("OnboardingExploration", () => {
     );
 
     expect(screen.getByText(/Carta de bienvenida del rector/i)).toBeInTheDocument();
-    expect(screen.getByText(/Mision y valores institucionales/i)).toBeInTheDocument();
-    expect(screen.getByText(/Carnet digital estudiantil/i)).toBeInTheDocument();
+    expect(screen.getByText(/Credencial estudiantil/i)).toBeInTheDocument();
+    expect(screen.getByText(/Programa de induccion/i)).toBeInTheDocument();
   });
 
   it("marks items using correct item ids", async () => {
@@ -271,6 +274,7 @@ describe("OnboardingExploration", () => {
       (el) => el.getAttribute("href") === "/demo-resource/correo-institucional",
     );
     expect(cardLink).toBeTruthy();
+    expect(cardLink).toHaveAttribute("target", "_blank");
   });
 
   it("shows Revisado badge and not Ya lo revisé when item is seen", async () => {
