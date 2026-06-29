@@ -432,8 +432,11 @@ node scripts/seed.mjs
 # Seed con reset previo (elimina datos demo antes de insertar)
 node scripts/seed.mjs --reset
 
-# Seed completo con usuarios y progreso de demostración
+# Seed institucional y masivo para demo
 node scripts/seed.mjs --reset --with-demo-users
+
+# Provisión separada de la cuenta real de login para Sofía
+node scripts/provision-demo-sofia.mjs
 ```
 
 **Datos generados:**
@@ -448,12 +451,31 @@ node scripts/seed.mjs --reset --with-demo-users
 | FAQs del chatbot | Preguntas frecuentes con keywords y categorías |
 | Puntos de interés | Mapa del campus con coordenadas y descripción |
 | Eventos | Eventos publicados próximos |
-| Usuarios demo (opcional) | 72 con onboarding completo, 30 parcial, 18 sin iniciar |
-| Progreso demo (opcional) | Registros de `userProgress` para cada usuario demo |
+| Usuarios demo (opcional) | 72 con onboarding completo, 30 parcial, 18 sin iniciar en Firestore |
+| Progreso demo (opcional) | Registros de `userProgress` para la población demo masiva |
 | Solicitudes de soporte (opcional) | Historial de consultas derivadas |
 | Logs de auditoría (opcional) | Registro de acciones de administración |
 
 Para usar durante el registro ingresar `inst-demo-001` como ID de institución.
+
+### Flujo reproducible de demo
+
+`node scripts/seed.mjs --reset --with-demo-users` deja la data institucional, la población masiva de Firestore y el progreso agregado para dashboard/admin.
+
+`node scripts/provision-demo-sofia.mjs` crea o reutiliza la cuenta real de Firebase Auth de Sofía por email, obtiene su UID real y sincroniza:
+
+- `institutions/inst-demo-001/users/{uid}`
+- `institutions/inst-demo-001/userProgress/*` asociado a ese `uid`
+- custom claims `institutionId` y `role`
+
+El seed masivo no crea cuentas reales de Firebase Auth. Si quieres login reproducible para la defensa, ejecuta ambos comandos en ese orden.
+
+**Credenciales demo de Sofía**
+
+```text
+Email: sofia.ramirez@estudiante.umv.demo.cl
+Password: DemoSofia2026!
+```
 
 ### Crear un usuario administrador
 

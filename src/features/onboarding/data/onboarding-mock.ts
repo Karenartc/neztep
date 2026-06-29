@@ -33,9 +33,9 @@ export const ONBOARDING_VISUALS_BY_CATEGORY: Record<string, OnboardingVisualTemp
     closingMessage:
       "Ahora conoces los aspectos fundamentales de tu institucion. Sabes donde encontrar informacion importante y como acceder a apoyo cuando lo necesites.",
     preview: [
-      "Mision institucional y valores",
-      "Apoyos disponibles para estudiantes",
-      "Canales de ayuda oficiales",
+      "Carta de bienvenida institucional",
+      "Credencial estudiantil y accesos clave",
+      "Programa de induccion de la primera semana",
     ],
     items: [
       {
@@ -46,15 +46,15 @@ export const ONBOARDING_VISUALS_BY_CATEGORY: Record<string, OnboardingVisualTemp
       },
       {
         id: "mission-values",
-        title: "Mision y valores institucionales",
-        description: "Descubre los principios que guian la experiencia universitaria.",
-        type: "info",
+        title: "Credencial estudiantil",
+        description: "Revisa donde encontrarla y en que espacios del campus te la pediran.",
+        type: "document",
       },
       {
         id: "student-id",
-        title: "Carnet digital estudiantil",
-        description: "Tu identificacion oficial dentro de la institucion.",
-        type: "document",
+        title: "Programa de induccion",
+        description: "Consulta las actividades clave de tu primera semana en la universidad.",
+        type: "info",
       },
     ],
   },

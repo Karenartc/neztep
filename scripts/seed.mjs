@@ -271,6 +271,9 @@ async function seed() {
     console.log("   • 72 usuarios — onboarding completo (100%)");
     console.log("   • 30 usuarios — onboarding parcial (1–5 pasos)");
     console.log("   • 18 usuarios — sin iniciar");
+    console.log("📌 Este seed no crea cuentas reales en Firebase Auth.");
+    console.log("   Para provisionar el login demo de Sofía ejecuta:");
+    console.log("   node scripts/provision-demo-sofia.mjs");
   }
   console.log();
   process.exit(0);

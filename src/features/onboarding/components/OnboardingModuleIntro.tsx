@@ -94,6 +94,8 @@ export function OnboardingModuleIntro({
         {module.resourceUrl && (
           <Link
             href={module.resourceUrl}
+            target="_blank"
+            rel="noreferrer"
             className="flex items-start gap-3 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/30 hover:bg-accent/50"
           >
             <ExternalLink aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-primary" />

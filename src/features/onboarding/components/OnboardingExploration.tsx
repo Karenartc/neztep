@@ -151,6 +151,8 @@ function ExplorationCard({ item, expanded, onToggle, onMarkSeen }: ExplorationCa
           {item.resourceSlug && (
             <Link
               href={`/demo-resource/${item.resourceSlug}`}
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
             >
               <ExternalLink aria-hidden="true" className="h-4 w-4" />
@@ -267,6 +269,8 @@ export function OnboardingExploration({
           </p>
           <Link
             href={resourceUrl}
+            target="_blank"
+            rel="noreferrer"
             className="shrink-0 text-sm font-medium text-primary hover:underline"
           >
             Abrir recurso de apoyo
